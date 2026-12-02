@@ -172,6 +172,112 @@
       outline-offset: -2px;
     }
 
+    /* === КОНТРАСТНЫЕ АКЦЕНТЫ ПЛАШЕК (ПРОПАВШИЕ / ДОБАВЛЕННЫЕ) ДЛЯ ВСЕХ 6 ТЕМ === */
+    :root {
+      --badge-del-bg: #fee2e2;
+      --badge-del-text: #991b1b;
+      --badge-del-border: #f87171;
+      --badge-add-bg: #dcfce7;
+      --badge-add-text: #14532d;
+      --badge-add-border: #4ade80;
+    }
+    [data-theme="cozy-home"] {
+      --badge-del-bg: #f9d6d5;
+      --badge-del-text: #7f1d1d;
+      --badge-del-border: #dc2626;
+      --badge-add-bg: #d4edd9;
+      --badge-add-text: #14532d;
+      --badge-add-border: #16a34a;
+    }
+    [data-theme="savanna"] {
+      --badge-del-bg: #fadbd8;
+      --badge-del-text: #781919;
+      --badge-del-border: #dc2626;
+      --badge-add-bg: #d1fae5;
+      --badge-add-text: #064e3b;
+      --badge-add-border: #059669;
+    }
+    [data-theme="ocean"] {
+      --badge-del-bg: #fee2e2;
+      --badge-del-text: #881337;
+      --badge-del-border: #e11d48;
+      --badge-add-bg: #d1fae5;
+      --badge-add-text: #064e3b;
+      --badge-add-border: #059669;
+    }
+    [data-theme="dark"] {
+      --badge-del-bg: rgba(239, 68, 68, 0.22);
+      --badge-del-text: #fca5a5;
+      --badge-del-border: rgba(248, 113, 113, 0.55);
+      --badge-add-bg: rgba(34, 197, 94, 0.22);
+      --badge-add-text: #86efac;
+      --badge-add-border: rgba(74, 222, 128, 0.55);
+    }
+    [data-theme="contrast"] {
+      --badge-del-bg: #2a0a0a;
+      --badge-del-text: #ff8787;
+      --badge-del-border: #ff6b6b;
+      --badge-add-bg: #072610;
+      --badge-add-text: #69db7c;
+      --badge-add-border: #51cf66;
+    }
+
+    /* === ЦВЕТА ДЛЯ «КОРР.» И ПОДСВЕТКИ ДИФФ-СТРОК В ОСНОВНОЙ ТАБЛИЦЕ И СВОДЕ (ВСЕ 6 ТЕМ) === */
+    :root {
+      --badge-upd-bg: #fef3c7;
+      --badge-upd-text: #92400e;
+      --badge-upd-border: #f59e0b;
+      --row-add-bg: #c9f2d8;
+      --row-del-bg: #fdecec;
+      --cell-upd-bg: #fef0c7;
+      --cell-upd-accent: #d97706;
+    }
+    [data-theme="cozy-home"] {
+      --badge-upd-bg: #fde68a;
+      --badge-upd-text: #78350f;
+      --badge-upd-border: #d97706;
+      --row-add-bg: #c4ebd0;
+      --row-del-bg: #f8e2e0;
+      --cell-upd-bg: #f9e4ad;
+      --cell-upd-accent: #b45309;
+    }
+    [data-theme="savanna"] {
+      --badge-upd-bg: #fef3c7;
+      --badge-upd-text: #78350f;
+      --badge-upd-border: #d97706;
+      --row-add-bg: #c2ebd2;
+      --row-del-bg: #f7e1df;
+      --cell-upd-bg: #f7e5b2;
+      --cell-upd-accent: #b45309;
+    }
+    [data-theme="ocean"] {
+      --badge-upd-bg: #fef3c7;
+      --badge-upd-text: #92400e;
+      --badge-upd-border: #d97706;
+      --row-add-bg: #bfece0;
+      --row-del-bg: #fae1e5;
+      --cell-upd-bg: #fceab8;
+      --cell-upd-accent: #d97706;
+    }
+    [data-theme="dark"] {
+      --badge-upd-bg: rgba(245, 158, 11, 0.25);
+      --badge-upd-text: #fcd34d;
+      --badge-upd-border: rgba(251, 191, 36, 0.65);
+      --row-add-bg: #122b1d;
+      --row-del-bg: #2e1518;
+      --cell-upd-bg: #362810;
+      --cell-upd-accent: #f59e0b;
+    }
+    [data-theme="contrast"] {
+      --badge-upd-bg: #2b1d00;
+      --badge-upd-text: #ffd43b;
+      --badge-upd-border: #fcc419;
+      --row-add-bg: #082912;
+      --row-del-bg: #2d0a0a;
+      --cell-upd-bg: #3d2800;
+      --cell-upd-accent: #fbbf24;
+    }
+
         /* === ТЕМА: ГЛУБОКИЙ ОКЕАН (НАСЫЩЕННАЯ МОРСКАЯ ОБОЛОЧКА + ЧИТАЕМАЯ ТАБЛИЦА) === */
     [data-theme="ocean"] { background-color: #C2DCEB !important; }
     [data-theme="ocean"] body { background-color: #C2DCEB !important; color: #0E2433 !important; }
@@ -1469,7 +1575,7 @@
       0%, 100% { background-color: rgba(217, 119, 6, 0.14); border-color: #d97706; }
       50% { background-color: rgba(224, 49, 49, 0.28); border-color: #e03131; }
     }
-    .refresh-key-warn-blink {
+        .refresh-key-warn-blink {
       padding: 4px 8px;
       border: 1px solid #d97706;
       border-radius: 5px;
@@ -1478,7 +1584,489 @@
       animation: refreshKeyWarnPulse 1.2s ease-in-out infinite;
     }
 
+    /* === ПЛАВАЮЩЕЕ ОКНО «ОБНОВИТЬ 2» (В ЕДИНОМ СТИЛЕ С ОКНАМИ СКЛЕЙКИ И ИНСПЕКТОРА) === */
+    #refreshV2Modal {
+      position: fixed;
+      top: 56px;
+      left: max(16px, calc(50% - 540px));
+      width: 1080px;
+      max-width: calc(100vw - 32px);
+      height: 78vh;
+      max-height: calc(100vh - 80px);
+      min-width: 460px;
+      min-height: 260px;
+      background: var(--win-bg, var(--panel-bg));
+      color: var(--text-color);
+      border: 1px solid var(--win-bd, var(--panel-border));
+      border-radius: 0;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .28);
+      font-family: inherit;
+      font-size: 14px;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      resize: both;
+      z-index: 9600;
+    }
+    #refreshV2Modal.open {
+      display: flex;
+    }
+    #refreshV2Modal.pinned #rv2ModalHeader {
+      cursor: pointer;
+    }
+    #refreshV2Modal.minimized {
+      width: 410px !important;
+      min-width: 280px !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      max-height: 38px !important;
+      resize: none !important;
+    }
+    #refreshV2Modal.minimized .rv2-mode-bar,
+    #refreshV2Modal.minimized .rv2-body,
+    #refreshV2Modal.minimized .fi-ft {
+      display: none !important;
+    }
+    #refreshV2Modal.rv2-maximized {
+      top: 12px !important;
+      left: 12px !important;
+      width: calc(100vw - 24px) !important;
+      max-width: none !important;
+      height: calc(100vh - 24px) !important;
+      max-height: none !important;
+      resize: none !important;
+    }
+    #rv2ModalHeader {
+      height: 38px;
+      padding: 0 10px 0 12px;
+      background: var(--hdr-bg, var(--table-header-bg));
+      border-bottom: 1px solid var(--win-bd, var(--panel-border));
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: move;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    #rv2ModalTitle {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rv2-tab-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--tab-bg);
+      color: var(--text-color);
+      border: 1px solid var(--panel-border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 300px;
+    }
+    #refreshV2Modal .fi-ft {
+      padding: 12px 16px;
+      background: var(--hdr-bg, var(--table-header-bg));
+      border-top: 1px solid var(--win-bd, var(--panel-border));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    #refreshV2Modal .fi-ft .fi-btn {
+      padding: 8px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #refreshV2Modal .fi-ft .fi-btn.primary {
+      background: var(--btn-primary-bg) !important;
+      color: var(--btn-primary-text) !important;
+      border: 1px solid var(--btn-primary-bg) !important;
+      font-weight: 700;
+      padding: 8px 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
+    #refreshV2Modal .fi-ft .fi-btn.primary:disabled {
+      opacity: 0.45 !important;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .rv2-diff-group {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 4px 10px;
+      border: 1px solid var(--panel-border);
+      border-radius: 7px;
+      background: var(--bg-color);
+    }
+    @keyframes rv2DiffBtnPulse {
+      0% {
+        box-shadow: 0 0 0 0 transparent;
+        transform: scale(1);
+      }
+      45% {
+        border-color: var(--btn-primary-bg);
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.34);
+        transform: scale(1.03);
+      }
+      100% {
+        box-shadow: 0 0 0 0 transparent;
+        transform: scale(1);
+      }
+    }
+    #rv2OpenDiffTabBtn.attention-pulse {
+      animation: rv2DiffBtnPulse 0.9s ease-in-out 3 forwards;
+    }
+    .rv2-diff-group select {
+      max-width: 190px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #rv2OpenDiffTabBtn {
+      padding: 6px 12px !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+    }
+
+    /* Панель режимов: крупный центрированный слайд-переключатель */
+    .rv2-mode-bar {
+      padding: 12px 16px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rv2-slide-track {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 560px;
+      max-width: 100%;
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 9px;
+      padding: 4px;
+      user-select: none;
+    }
+    .rv2-slide-glider {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      background: var(--btn-primary-bg);
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      transition: transform 0.24s cubic-bezier(0.25, 0.8, 0.25, 1);
+      z-index: 1;
+    }
+    .rv2-slide-track[data-active-mode="smart"] .rv2-slide-glider {
+      transform: translateX(100%);
+    }
+    .rv2-slide-tab {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      border: none;
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+    .rv2-slide-tab.active {
+      color: var(--btn-primary-text);
+    }
+    .rv2-slide-tab:not(.active):hover {
+      opacity: 0.85;
+    }
+    [data-theme="contrast"] .rv2-slide-tab.active {
+      outline: 2px solid #ffffff;
+      outline-offset: -2px;
+    }
+
+    /* Кнопки выбора источника внутри центральной карточки-дропзоны */
+    .rv2-dropzone-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .rv2-dropzone-btn {
+      padding: 8px 16px !important;
+      font-size: 13.5px !important;
+      font-weight: 600 !important;
+      border-radius: 6px !important;
+    }
+    .rv2-dropzone-select {
+      padding: 8px 12px !important;
+      font-size: 13.5px !important;
+      font-weight: 600 !important;
+      border-radius: 6px !important;
+      max-width: 240px;
+      cursor: pointer;
+    }
+
+    /* Верхняя полоска выбранного источника (появляется после загрузки файла/вкладки) */
+    .rv2-active-source-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .rv2-active-source-bar.visible {
+      display: flex;
+    }
+    .rv2-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px 3px 10px;
+      border-radius: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      font-size: 13px;
+      font-weight: 600;
+      max-width: 420px;
+    }
+    .rv2-file-pill-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rv2-file-clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-color);
+      font-size: 13px;
+      line-height: 1;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.65;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .rv2-file-clear-btn:hover {
+      opacity: 1;
+      background: var(--btn-hover);
+      color: #e03131;
+    }
+
+    /* Тело и рабочие панели */
+    .rv2-body {
+      flex: 1;
+      min-height: 0;
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .rv2-pane {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      gap: 12px;
+    }
+    .rv2-pane.active {
+      display: flex;
+    }
+    .rv2-dropzone {
+      flex: 1;
+      min-height: 220px;
+      border: 2px dashed var(--input-border);
+      border-radius: 8px;
+      background: var(--bg-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 10px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .rv2-dropzone.dragover {
+      border-color: var(--btn-primary-bg);
+      background: var(--table-row-hover);
+    }
+
+    /* Карточки аудита Режима 1 */
+    .rv2-audit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 760px) {
+      .rv2-audit-grid { grid-template-columns: 1fr; }
+    }
+    .rv2-stat-card {
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rv2-stat-label {
+      font-size: 11.5px;
+      opacity: 0.72;
+    }
+    .rv2-stat-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .rv2-stat-sub {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+    .rv2-cols-audit-box {
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rv2-preview-wrap {
+      flex: 1;
+      min-height: 150px;
+      overflow: auto;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      background: var(--panel-bg);
+    }
+    .rv2-preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .rv2-preview-table th,
+    .rv2-preview-table td {
+      border: 1px solid var(--table-border);
+      padding: 5px 8px;
+      text-align: left;
+      white-space: nowrap;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rv2-preview-table th {
+      background: var(--table-header-bg);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    #refreshV2Modal .refresh-col-removed {
+      background: var(--badge-del-bg) !important;
+      color: var(--badge-del-text) !important;
+      border: 1px solid var(--badge-del-border) !important;
+      font-weight: 600;
+    }
+    #refreshV2Modal .refresh-col-added,
+    .rv2-col-tag-new {
+      background: var(--badge-add-bg) !important;
+      color: var(--badge-add-text) !important;
+      border-color: var(--badge-add-border) !important;
+      font-weight: 600;
+    }
+    #refreshV2Modal .refresh-col-added {
+      border: 1px solid var(--badge-add-border) !important;
+    }
+
+    /* Оформление дифф-таблицы в основной области И своде (перекрывает зебру всех 6 тем) */
+    html body #dataTable tbody tr.rv2-diff-row-new td,
+    html[data-theme] body #dataTable tbody tr.rv2-diff-row-new td {
+      background-color: var(--row-add-bg) !important;
+    }
+    html body #dataTable tbody tr.rv2-diff-row-del td,
+    html[data-theme] body #dataTable tbody tr.rv2-diff-row-del td {
+      background-color: var(--row-del-bg) !important;
+    }
+    html body #dataTable tbody td.rv2-diff-cell-upd,
+    html[data-theme] body #dataTable tbody td.rv2-diff-cell-upd {
+      background-color: var(--cell-upd-bg) !important;
+      box-shadow: inset 3px 0 0 var(--cell-upd-accent);
+      font-weight: 600;
+    }
+    .rv2-izm-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .rv2-izm-new {
+      background: var(--badge-add-bg);
+      color: var(--badge-add-text);
+      border: 1px solid var(--badge-add-border);
+    }
+    .rv2-izm-del {
+      background: var(--badge-del-bg);
+      color: var(--badge-del-text);
+      border: 1px solid var(--badge-del-border);
+    }
+    .rv2-izm-upd {
+      background: var(--badge-upd-bg);
+      color: var(--badge-upd-text);
+      border: 1px solid var(--badge-upd-border);
+    }
+    .rv2-diff-arrow {
+      opacity: 0.7;
+      font-weight: 400;
+      margin: 0 3px;
+    }
+    .rv2-diff-old {
+      text-decoration: line-through;
+      opacity: 0.72;
+    }
+
   </style>
+
+
 </head>
 
 
@@ -1811,6 +2399,103 @@
         </div>
     </div>
 </div>
+
+<!-- МОДАЛЬНОЕ ОКНО «ОБНОВИТЬ 2» (ВАРИАНТ 1 + ЭТАП 2: РЕЖИМ 1) -->
+<div id="refreshV2Modal" role="dialog" aria-labelledby="rv2ModalTitle">
+    <!-- Чистая шапка окна -->
+    <div id="rv2ModalHeader" class="fi-hd">
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
+            <h3 id="rv2ModalTitle" title="Клик — свернуть / развернуть окно">🔄 Обновление таблицы</h3>
+            <span id="rv2TargetTabBadge" class="rv2-tab-badge">Вкладка не выбрана</span>
+        </div>
+        <button type="button" id="rv2PinBtn" class="fi-ic" title="Закрепить позицию окна">📌</button>
+        <button type="button" id="rv2MinBtn" class="fi-ic" title="Свернуть / развернуть">—</button>
+        <button type="button" id="rv2MaxBtn" class="fi-ic" title="Развернуть на весь экран / восстановить">▢</button>
+        <button type="button" id="rv2CloseCross" class="fi-ic" title="Закрыть (Esc)">✕</button>
+    </div>
+
+    <!-- Строка режимов: крупный центрированный слайд-переключатель -->
+    <div class="rv2-mode-bar">
+        <div id="rv2SlideTrack" class="rv2-slide-track" data-active-mode="simple">
+            <div class="rv2-slide-glider"></div>
+            <button type="button" class="rv2-slide-tab active" data-mode="simple">
+                <span>1. Простое обновление</span>
+            </button>
+            <button type="button" class="rv2-slide-tab" data-mode="smart">
+                <span>2. Умное слияние по ключам</span>
+            </button>
+        </div>
+    </div>
+
+    <input type="file" id="rv2FileInput" accept=".csv,.txt,.tsv" style="display: none;" />
+
+    <!-- Рабочая область режимов -->
+    <div class="rv2-body">
+        <!-- Полоска активного источника (видна после выбора файла или вкладки) -->
+        <div id="rv2ActiveSourceBar" class="rv2-active-source-bar">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap;">
+                <span style="font-size: 12.5px; opacity: 0.78;">Источник:</span>
+                <span id="rv2SelectedFilePill" class="rv2-file-pill">
+                    <span id="rv2SelectedFileName" class="rv2-file-pill-name" title="Выбранный источник"></span>
+                    <button type="button" id="rv2ClearSourceBtn" class="rv2-file-clear-btn" title="Убрать выбранный файл и сбросить сверку">✕</button>
+                </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select id="rv2ChangeFromTabSelect" style="max-width: 195px; cursor: pointer;" title="Заменить источник на другую открытую вкладку">
+                    <option value="">📋 Из вкладки ▾</option>
+                </select>
+                <button type="button" id="rv2ChangeFileBtn" class="action-btn">📂 Другой файл CSV</button>
+            </div>
+        </div>
+
+        <!-- Панель Режима 1: Простое обновление и сверка структуры -->
+        <div id="rv2PaneSimple" class="rv2-pane active">
+            <div id="rv2SimpleDropzone" class="rv2-dropzone">
+                <div style="font-size: 38px; opacity: 0.78;">📄</div>
+                <div style="font-size: 15.5px; font-weight: 700;">Перетащите новый CSV-файл сюда или выберите источник:</div>
+                <div class="rv2-dropzone-actions">
+                    <button type="button" id="rv2SelectFileBtn" class="action-btn primary rv2-dropzone-btn">📂 Выбрать файл CSV</button>
+                    <select id="rv2FromTabSelect" class="rv2-dropzone-select" title="Взять данные из другой открытой вкладки">
+                        <option value="">📋 Из открытой вкладки ▾</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; opacity: 0.75; max-width: 540px; margin-top: 4px;">
+                    Система сравнит старую и новую таблицы, проверит соответствие столбцов, оценит вероятность ошибки и покажет предпросмотр первых строк перед полной заменой.
+                </div>
+            </div>
+            <div id="rv2SimpleReportContainer" style="display: none; flex-direction: column; flex: 1; min-height: 0; gap: 10px;"></div>
+        </div>
+
+        <!-- Панель Режима 2 (Заглушка для Этапа 3) -->
+        <div id="rv2PaneSmart" class="rv2-pane">
+            <div class="rv2-dropzone" style="border-style: solid; opacity: 0.8;">
+                <div style="font-size: 32px;">🧩</div>
+                <div style="font-size: 15px; font-weight: 700;">Режим 2: Умное слияние и дозаполнение по ключам</div>
+                <div style="font-size: 13px; opacity: 0.75; max-width: 500px;">
+                    Этот модуль будет подключён на <strong>Этапе 3</strong> (после завершения и проверки Режима 1).
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подвал -->
+    <div class="fi-ft">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0;">
+            <div id="rv2StatusText" style="font-size: 13.5px; font-weight: 600;">Ожидание выбора файла для сверки...</div>
+            <div id="rv2DiffActionGroup" class="rv2-diff-group">
+                <span style="font-size: 12.5px; opacity: 0.8; white-space: nowrap;">Ключ сверки:</span>
+                <select id="rv2SimpleKeySelect" title="Столбец для поиска совпадений строк"></select>
+                <button type="button" id="rv2OpenDiffTabBtn" class="fi-btn" title="Открыть вкладку со столбцом ИЗМ (Нов., Удал., Корр.) и свернуть окно">🔍 Изменения в новой вкладке</button>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto;">
+            <button type="button" id="rv2OpenAsNewTabBtn" class="fi-btn" style="display: none;">+ Открыть как новую вкладку</button>
+            <button type="button" id="rv2CancelBtn" class="fi-btn">Отмена</button>
+            <button type="button" id="rv2ApplyBtn" class="fi-btn primary" disabled>✓ Обновить таблицу</button>
+        </div>
+    </div>
+</div>
+
 
 <script>
 var tabs = []; 
@@ -2564,6 +3249,11 @@ function openTabContextMenu(clientX, clientY, tabId) {
     menu.innerHTML = '';
     var items = [
         { icon: '🔄', label: 'Обновить', action: function() { triggerTabFileRefresh(tabId); } },
+        { icon: '✨', label: 'Обновить 2', action: function() {
+            if (typeof window.openRefreshV2Modal === 'function') {
+                window.openRefreshV2Modal(tabId);
+            }
+        } },
         { icon: '✏️', label: 'Переименовать', action: function() { renameTabById(tabId); } },
         { icon: '📋', label: 'Копировать', action: function() { duplicateTabById(tabId); } },
         { icon: '🔗', label: 'Склеить', action: function() {
@@ -3354,6 +4044,37 @@ if (pSizeSelect) {
     });
 }
 
+function filterDiffRowsByVisibleColumns(tab, rows) {
+    if (!tab || !Array.isArray(tab.tableHeaders) || tab.tableHeaders[0] !== 'ИЗМ') return rows;
+
+    var visibleDataIndices = [];
+    for (var c = 1; c < tab.tableHeaders.length; c++) {
+        visibleDataIndices.push(c);
+    }
+
+    var result = [];
+    for (var j = 0; j < rows.length; j++) {
+        var row = rows[j];
+        var status = String(row[0] || '').trim();
+
+        if (status === 'Корр.') {
+            var hasVisibleChange = false;
+            for (var v = 0; v < visibleDataIndices.length; v++) {
+                var val = String(row[visibleDataIndices[v]] || '');
+                if (val.indexOf(' ➔ ') !== -1) {
+                    hasVisibleChange = true;
+                    break;
+                }
+            }
+            if (hasVisibleChange) result.push(row);
+        } else {
+            // Строки «Нов.» и «Удал.» всегда остаются видимыми независимо от скрытых столбцов
+            result.push(row);
+        }
+    }
+    return result;
+}
+
 function runCombinedSearch() {
     var currentTab = getActiveTab(); 
     if (!currentTab) return;
@@ -3510,7 +4231,7 @@ function runCombinedSearch() {
     }
 
         if (thisToken !== currentSearchToken) return;
-    currentTab.currentFilteredRows = newFilteredRows;
+    currentTab.currentFilteredRows = filterDiffRowsByVisibleColumns(currentTab, newFilteredRows);
     if (currentTab.sortCol !== null && currentTab.sortCol !== undefined && currentTab.sortDir) {
         applyColumnSort(currentTab, currentTab.sortCol, currentTab.sortDir);
     }
@@ -4095,7 +4816,7 @@ function renderTableStructure(skipWidthRecalc) {
                 var hasActiveSearch = (document.getElementById('globalSearchInput') && document.getElementById('globalSearchInput').value.trim() !== '') ||
                     (Array.isArray(activeTab.columnFilters) && activeTab.columnFilters.some(function(f) { return f && f.trim() !== ''; }));
 
-                if (hasActiveSearch) {
+                if (hasActiveSearch || activeTab.tableHeaders[0] === 'ИЗМ') {
                     runCombinedSearch();
                 } else {
                     renderTableData();
@@ -4323,11 +5044,18 @@ function renderTableData() {
         return detectColumnTypeForSort(currentTab.globalRows, idx);
     });
 
+    var isDiffTab = (currentTab.tableHeaders[0] === 'ИЗМ');
     var pageOffset = (currentTab.currentPage - 1) * currentTab.pageSize;
     pRows.forEach(function(cells, localIdx) {
         var tr = document.createElement('tr');
         var rowNum = pageOffset + localIdx + 1;
         var globalRowIdx = rowToIndexMap.get(cells);
+
+        var izmStatus = isDiffTab ? String(cells[0] || '').trim() : '';
+        if (isDiffTab) {
+            if (izmStatus === 'Нов.') tr.classList.add('rv2-diff-row-new');
+            else if (izmStatus === 'Удал.') tr.classList.add('rv2-diff-row-del');
+        }
 
         tr.addEventListener('click', function(e) {
             if (e.altKey) {
@@ -4363,7 +5091,25 @@ function renderTableData() {
             var combinedQuery = [activeColumnQueries[idx], gQ].filter(Boolean).join(' + ');
             var clampDiv = document.createElement('div');
             clampDiv.className = 'cell-clamp-2';
-            clampDiv.innerHTML = combinedQuery ? highlightSearchText(txt, combinedQuery) : escapeHtmlSafe(txt);
+
+            if (isDiffTab && idx === 0) {
+                var pillCls = izmStatus === 'Нов.' ? 'rv2-izm-new' : (izmStatus === 'Удал.' ? 'rv2-izm-del' : (izmStatus === 'Корр.' ? 'rv2-izm-upd' : ''));
+                clampDiv.innerHTML = pillCls
+                    ? ('<span class="rv2-izm-pill ' + pillCls + '">' + escapeHtmlSafe(izmStatus) + '</span>')
+                    : (combinedQuery ? highlightSearchText(txt, combinedQuery) : escapeHtmlSafe(txt));
+            } else if (isDiffTab && izmStatus === 'Корр.' && txt.indexOf(' ➔ ') !== -1) {
+                td.classList.add('rv2-diff-cell-upd');
+                var diffParts = txt.split(' ➔ ');
+                var oldPartHtml = combinedQuery ? highlightSearchText(diffParts[0], combinedQuery) : escapeHtmlSafe(diffParts[0]);
+                var newPartStr = diffParts.slice(1).join(' ➔ ');
+                var newPartHtml = combinedQuery ? highlightSearchText(newPartStr, combinedQuery) : escapeHtmlSafe(newPartStr);
+                clampDiv.innerHTML = '<span class="rv2-diff-old">' + oldPartHtml + '</span>' +
+                    '<span class="rv2-diff-arrow">➔</span>' +
+                    '<span>' + newPartHtml + '</span>';
+            } else {
+                clampDiv.innerHTML = combinedQuery ? highlightSearchText(txt, combinedQuery) : escapeHtmlSafe(txt);
+            }
+
             td.appendChild(clampDiv);
 
             if (txt.trim() !== "") {
@@ -4754,10 +5500,19 @@ function renderPivotTable(rows, headers, activePivots) {
         saveTabToDB(currentTab);
     }
 
+    var isPivotDiffTab = (headers[0] === 'ИЗМ');
+
     function createLeafRowElement(dataRow, parentPath, rIdx) {
         var dTr = document.createElement('tr');
         dTr.setAttribute('data-path', parentPath + '/row_' + rIdx);
         dTr.setAttribute('data-leaf-row', '1');
+
+        var izmIdxInPivot = isPivotDiffTab ? headers.indexOf('ИЗМ') : -1;
+        var izmStatus = (izmIdxInPivot !== -1) ? String(dataRow[izmIdxInPivot] || '').trim() : '';
+        if (isPivotDiffTab) {
+            if (izmStatus === 'Нов.') dTr.classList.add('rv2-diff-row-new');
+            else if (izmStatus === 'Удал.') dTr.classList.add('rv2-diff-row-del');
+        }
 
         dTr.addEventListener('click', function(e) {
             if (e.altKey) {
@@ -4768,8 +5523,6 @@ function renderPivotTable(rows, headers, activePivots) {
                 openFloatingRowInspector(headers, dataRow, displayNum, currentTab.name, currentTab.pivotColumns || []);
             }
         });
-
-
 
         var emptyCell = document.createElement('td');
         emptyCell.className = 'tree-branch-guide chk-col-cell'; emptyCell.style.paddingLeft = '8px';
@@ -4790,7 +5543,24 @@ function renderPivotTable(rows, headers, activePivots) {
                 cellTd.classList.add('cell-right-align');
             }
             var val = dataRow[cIdx] !== undefined ? String(dataRow[cIdx]) : '';
-            if (activeSearchQuery) cellTd.innerHTML = highlightSearchText(val, activeSearchQuery); else cellTd.textContent = val;
+
+            if (isPivotDiffTab && cIdx === 0) {
+                var pillCls = izmStatus === 'Нов.' ? 'rv2-izm-new' : (izmStatus === 'Удал.' ? 'rv2-izm-del' : (izmStatus === 'Корр.' ? 'rv2-izm-upd' : ''));
+                cellTd.innerHTML = pillCls
+                    ? ('<span class="rv2-izm-pill ' + pillCls + '">' + escapeHtmlSafe(izmStatus) + '</span>')
+                    : (activeSearchQuery ? highlightSearchText(val, activeSearchQuery) : escapeHtmlSafe(val));
+            } else if (isPivotDiffTab && izmStatus === 'Корр.' && val.indexOf(' ➔ ') !== -1) {
+                cellTd.classList.add('rv2-diff-cell-upd');
+                var diffParts = val.split(' ➔ ');
+                var oldPartHtml = activeSearchQuery ? highlightSearchText(diffParts[0], activeSearchQuery) : escapeHtmlSafe(diffParts[0]);
+                var newPartStr = diffParts.slice(1).join(' ➔ ');
+                var newPartHtml = activeSearchQuery ? highlightSearchText(newPartStr, activeSearchQuery) : escapeHtmlSafe(newPartStr);
+                cellTd.innerHTML = '<span class="rv2-diff-old">' + oldPartHtml + '</span>' +
+                    '<span class="rv2-diff-arrow">➔</span>' +
+                    '<span>' + newPartHtml + '</span>';
+            } else {
+                if (activeSearchQuery) cellTd.innerHTML = highlightSearchText(val, activeSearchQuery); else cellTd.textContent = val;
+            }
             cellTd.title = val;
 
             if (val.trim() !== '') {
@@ -5006,7 +5776,15 @@ function renderPivotTable(rows, headers, activePivots) {
 
         var badgeHtml = activeSearchQuery ? ((node.count < totalInGroup) ? '<mark class="search-hl" style="margin:0;">' + node.count + '</mark> / ' + totalInGroup : '<mark class="search-hl" style="margin:0;">' + node.count + '</mark>') : String(node.count);
 
-        td.innerHTML = '<span class="pivot-sticky-label">' + branchPrefix + '<span style="opacity:0.65; font-size:11px;">' + colTitle + ':</span> <strong>' + keyHtml + '</strong><span class="pivot-badge">' + badgeHtml + '</span></span>';
+        var renderedKeyHtml = '<strong>' + keyHtml + '</strong>';
+        if (colTitle === 'ИЗМ') {
+            var grpPillCls = node.key === 'Нов.' ? 'rv2-izm-new' : (node.key === 'Удал.' ? 'rv2-izm-del' : (node.key === 'Корр.' ? 'rv2-izm-upd' : ''));
+            if (grpPillCls) {
+                renderedKeyHtml = '<span class="rv2-izm-pill ' + grpPillCls + '">' + keyHtml + '</span>';
+            }
+        }
+
+        td.innerHTML = '<span class="pivot-sticky-label">' + branchPrefix + '<span style="opacity:0.65; font-size:11px;">' + colTitle + ':</span> ' + renderedKeyHtml + '<span class="pivot-badge">' + badgeHtml + '</span></span>';
         tr.appendChild(td);
 
                   tr.addEventListener('click', function() {
@@ -8257,6 +9035,864 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             });
         });
     }
+
+    // ==========================================================================
+    // МОДУЛЬ «ОБНОВИТЬ 2» — ЭТАП 1 (ОКНО .fi-win, МИНИМИЗАЦИЯ, ЗАКРЕПЛЕНИЕ, СЛАЙД)
+    // ==========================================================================
+    var rv2Modal = document.getElementById('refreshV2Modal');
+    var rv2ModalHeader = document.getElementById('rv2ModalHeader');
+    var rv2ModalTitle = document.getElementById('rv2ModalTitle');
+    var rv2PinBtn = document.getElementById('rv2PinBtn');
+    var rv2MinBtn = document.getElementById('rv2MinBtn');
+    var rv2MaxBtn = document.getElementById('rv2MaxBtn');
+    var rv2CloseCross = document.getElementById('rv2CloseCross');
+    var rv2CancelBtn = document.getElementById('rv2CancelBtn');
+    var rv2TargetTabBadge = document.getElementById('rv2TargetTabBadge');
+    var rv2SlideTrack = document.getElementById('rv2SlideTrack');
+    var rv2PaneSimple = document.getElementById('rv2PaneSimple');
+    var rv2PaneSmart = document.getElementById('rv2PaneSmart');
+    var rv2SelectFileBtn = document.getElementById('rv2SelectFileBtn');
+    var rv2FileInput = document.getElementById('rv2FileInput');
+    var rv2SimpleDropzone = document.getElementById('rv2SimpleDropzone');
+    var rv2StatusText = document.getElementById('rv2StatusText');
+    var rv2ApplyBtn = document.getElementById('rv2ApplyBtn');
+
+    var rv2State = {
+        targetTab: null,
+        activeMode: 'simple',
+        isPinned: false,
+        isMaximized: false,
+        isMinimized: false
+    };
+
+    function bringRv2ToFront() {
+        if (!rv2Modal) return;
+        topInspectorZ = (typeof topInspectorZ === 'number' ? topInspectorZ : 9600) + 1;
+        rv2Modal.style.zIndex = String(topInspectorZ);
+    }
+
+    function minimizeRefreshV2Modal() {
+        if (!rv2Modal) return;
+        if (rv2State.isMaximized) {
+            rv2State.isMaximized = false;
+            rv2Modal.classList.remove('rv2-maximized');
+            if (rv2MaxBtn) {
+                rv2MaxBtn.classList.remove('on');
+                rv2MaxBtn.textContent = '▢';
+            }
+        }
+        rv2State.isMinimized = !rv2State.isMinimized;
+        rv2Modal.classList.toggle('minimized', rv2State.isMinimized);
+        if (rv2MinBtn) {
+            rv2MinBtn.textContent = rv2State.isMinimized ? '▢' : '—';
+            rv2MinBtn.title = rv2State.isMinimized ? 'Развернуть окно' : 'Свернуть окно';
+        }
+    }
+
+    function restoreRefreshV2Modal() {
+        if (!rv2Modal) return;
+        rv2State.isMinimized = false;
+        rv2Modal.classList.remove('minimized');
+        if (rv2MinBtn) {
+            rv2MinBtn.textContent = '—';
+            rv2MinBtn.title = 'Свернуть / развернуть';
+        }
+        rv2Modal.classList.add('open');
+        bringRv2ToFront();
+    }
+
+    function togglePinRefreshV2Modal() {
+        rv2State.isPinned = !rv2State.isPinned;
+        if (rv2Modal) rv2Modal.classList.toggle('pinned', rv2State.isPinned);
+        if (rv2PinBtn) {
+            rv2PinBtn.classList.toggle('on', rv2State.isPinned);
+            rv2PinBtn.title = rv2State.isPinned ? 'Открепить окно' : 'Закрепить позицию окна';
+        }
+    }
+
+    function toggleMaximizeRefreshV2Modal() {
+        if (rv2State.isMinimized) restoreRefreshV2Modal();
+        rv2State.isMaximized = !rv2State.isMaximized;
+        if (rv2Modal) rv2Modal.classList.toggle('rv2-maximized', rv2State.isMaximized);
+        if (rv2MaxBtn) {
+            rv2MaxBtn.classList.toggle('on', rv2State.isMaximized);
+            rv2MaxBtn.textContent = rv2State.isMaximized ? '❐' : '▢';
+        }
+    }
+
+    function setRefreshV2Mode(mode) {
+        rv2State.activeMode = (mode === 'smart') ? 'smart' : 'simple';
+        if (rv2SlideTrack) {
+            rv2SlideTrack.setAttribute('data-active-mode', rv2State.activeMode);
+            rv2SlideTrack.querySelectorAll('.rv2-slide-tab').forEach(function(btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-mode') === rv2State.activeMode);
+            });
+        }
+        if (rv2PaneSimple) rv2PaneSimple.classList.toggle('active', rv2State.activeMode === 'simple');
+        if (rv2PaneSmart) rv2PaneSmart.classList.toggle('active', rv2State.activeMode === 'smart');
+    }
+
+    function closeRefreshV2Modal() {
+        if (rv2Modal) {
+            rv2Modal.classList.remove('open', 'minimized', 'pinned', 'rv2-maximized');
+        }
+        if (rv2PinBtn) rv2PinBtn.classList.remove('on');
+        if (rv2MaxBtn) { rv2MaxBtn.classList.remove('on'); rv2MaxBtn.textContent = '▢'; }
+        if (rv2MinBtn) rv2MinBtn.textContent = '—';
+        rv2State.targetTab = null;
+        rv2State.isPinned = false;
+        rv2State.isMaximized = false;
+        rv2State.isMinimized = false;
+        if (rv2FileInput) rv2FileInput.value = '';
+    }
+
+    // Перетаскивание окна за шапку + сворачивание/разворачивание кликом по шапке
+    if (rv2Modal && rv2ModalHeader) {
+        rv2Modal.addEventListener('mousedown', bringRv2ToFront);
+
+        var dragOffsetX = 0, dragOffsetY = 0, mStartX = 0, mStartY = 0;
+        var isDraggingRv2 = false, wasDraggedRv2 = false;
+
+        rv2ModalHeader.addEventListener('mousedown', function(e) {
+            wasDraggedRv2 = false;
+            if (rv2State.isPinned || rv2State.isMaximized || e.target.closest('button') || e.target.closest('input')) return;
+            isDraggingRv2 = true;
+            mStartX = e.clientX;
+            mStartY = e.clientY;
+            var rect = rv2Modal.getBoundingClientRect();
+            dragOffsetX = e.clientX - rect.left;
+            dragOffsetY = e.clientY - rect.top;
+            document.body.style.userSelect = 'none';
+            e.preventDefault();
+        });
+
+        window.addEventListener('mousemove', function(e) {
+            if (!isDraggingRv2 || !rv2Modal) return;
+            if (Math.abs(e.clientX - mStartX) > 4 || Math.abs(e.clientY - mStartY) > 4) {
+                wasDraggedRv2 = true;
+            }
+            var maxLeft = Math.max(0, window.innerWidth - rv2Modal.offsetWidth);
+            var maxTop = Math.max(0, window.innerHeight - 40);
+            rv2Modal.style.left = Math.max(0, Math.min(e.clientX - dragOffsetX, maxLeft)) + 'px';
+            rv2Modal.style.top = Math.max(0, Math.min(e.clientY - dragOffsetY, maxTop)) + 'px';
+        });
+
+        window.addEventListener('mouseup', function() {
+            if (isDraggingRv2) {
+                isDraggingRv2 = false;
+                document.body.style.userSelect = '';
+            }
+        });
+
+        rv2ModalHeader.addEventListener('click', function(e) {
+            if (e.target.closest('button') || e.target.closest('input') || wasDraggedRv2) return;
+            minimizeRefreshV2Modal();
+        });
+    }
+
+    if (rv2PinBtn) rv2PinBtn.addEventListener('click', togglePinRefreshV2Modal);
+    if (rv2MinBtn) rv2MinBtn.addEventListener('click', minimizeRefreshV2Modal);
+    if (rv2MaxBtn) rv2MaxBtn.addEventListener('click', toggleMaximizeRefreshV2Modal);
+    if (rv2CloseCross) rv2CloseCross.addEventListener('click', closeRefreshV2Modal);
+    if (rv2CancelBtn) rv2CancelBtn.addEventListener('click', closeRefreshV2Modal);
+
+    if (rv2SlideTrack) {
+        rv2SlideTrack.querySelectorAll('.rv2-slide-tab').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                setRefreshV2Mode(this.getAttribute('data-mode'));
+            });
+        });
+    }
+
+    window.addEventListener('keydown', function(e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && rv2Modal && rv2Modal.classList.contains('open')) {
+            e.stopPropagation();
+            closeRefreshV2Modal();
+        }
+    }, true);
+
+    var rv2ActiveSourceBar = document.getElementById('rv2ActiveSourceBar');
+    var rv2SelectedFilePill = document.getElementById('rv2SelectedFilePill');
+    var rv2SelectedFileName = document.getElementById('rv2SelectedFileName');
+    var rv2ClearSourceBtn = document.getElementById('rv2ClearSourceBtn');
+    var rv2FromTabSelect = document.getElementById('rv2FromTabSelect');
+    var rv2ChangeFromTabSelect = document.getElementById('rv2ChangeFromTabSelect');
+    var rv2ChangeFileBtn = document.getElementById('rv2ChangeFileBtn');
+    var rv2SimpleReportContainer = document.getElementById('rv2SimpleReportContainer');
+    var rv2OpenAsNewTabBtn = document.getElementById('rv2OpenAsNewTabBtn');
+
+    rv2State.source = null; // { name, text, delimiter, headers, lines, audit }
+
+    function fillSingleRv2TabSelect(selEl, placeholderText) {
+        if (!selEl) return;
+        selEl.innerHTML = '';
+        var ph = document.createElement('option');
+        ph.value = '';
+        ph.textContent = placeholderText;
+        ph.selected = true;
+        selEl.appendChild(ph);
+
+        var targetId = rv2State.targetTab ? rv2State.targetTab.id : null;
+        var count = 0;
+        if (Array.isArray(tabs)) {
+            tabs.forEach(function(t) {
+                if (t.id === targetId) return;
+                var opt = document.createElement('option');
+                opt.value = t.id;
+                opt.textContent = t.name;
+                selEl.appendChild(opt);
+                count++;
+            });
+        }
+        selEl.disabled = (count === 0);
+    }
+
+    function populateRv2FromTabSelect() {
+        fillSingleRv2TabSelect(rv2FromTabSelect, '📋 Из открытой вкладки ▾');
+        fillSingleRv2TabSelect(rv2ChangeFromTabSelect, '📋 Из вкладки ▾');
+    }
+
+    function resetRv2SourceUI() {
+        rv2State.source = null;
+        if (rv2FileInput) rv2FileInput.value = '';
+        if (rv2SelectedFileName) rv2SelectedFileName.textContent = '';
+        if (rv2ActiveSourceBar) rv2ActiveSourceBar.classList.remove('visible');
+        if (rv2SimpleDropzone) rv2SimpleDropzone.style.display = 'flex';
+        if (rv2SimpleReportContainer) {
+            rv2SimpleReportContainer.style.display = 'none';
+            rv2SimpleReportContainer.innerHTML = '';
+        }
+        var diffGroup = document.getElementById('rv2DiffActionGroup');
+        if (diffGroup) diffGroup.style.display = 'none';
+        if (rv2OpenAsNewTabBtn) rv2OpenAsNewTabBtn.style.display = 'none';
+        if (rv2ApplyBtn) {
+            rv2ApplyBtn.disabled = true;
+            rv2ApplyBtn.style.display = 'inline-block';
+            rv2ApplyBtn.style.opacity = '1';
+        }
+        if (rv2StatusText) rv2StatusText.textContent = 'Ожидание выбора файла для сверки...';
+        populateRv2FromTabSelect();
+    }
+
+    if (rv2ClearSourceBtn) {
+        rv2ClearSourceBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            resetRv2SourceUI();
+        });
+    }
+
+    if (rv2FromTabSelect) {
+        rv2FromTabSelect.addEventListener('mousedown', populateRv2FromTabSelect);
+        rv2FromTabSelect.addEventListener('focus', populateRv2FromTabSelect);
+    }
+    if (rv2ChangeFromTabSelect) {
+        rv2ChangeFromTabSelect.addEventListener('mousedown', populateRv2FromTabSelect);
+        rv2ChangeFromTabSelect.addEventListener('focus', populateRv2FromTabSelect);
+    }
+
+    function detectRv2Delimiter(lines) {
+        var candidates = ['\t', ';', ','];
+        var sampleLimit = Math.min(lines.length, 25);
+        var bestDelim = ';';
+        var bestScore = -1;
+
+        candidates.forEach(function(d) {
+            var counts = [];
+            for (var i = 0; i < sampleLimit; i++) {
+                var line = lines[i];
+                var cnt = 0;
+                var inQ = false;
+                for (var c = 0; c < line.length; c++) {
+                    var ch = line.charAt(c);
+                    if (ch === '"') inQ = !inQ;
+                    else if (ch === d && !inQ) cnt++;
+                }
+                counts.push(cnt);
+            }
+            var headerCols = counts[0] || 0;
+            if (headerCols === 0) return;
+            var consistentRows = 0;
+            for (var r = 1; r < counts.length; r++) {
+                if (counts[r] === headerCols) consistentRows++;
+            }
+            var consistencyRatio = counts.length > 1 ? (consistentRows / (counts.length - 1)) : 1;
+            var score = (consistencyRatio * 100) + Math.min(headerCols, 50);
+            if (score > bestScore) {
+                bestScore = score;
+                bestDelim = d;
+            }
+        });
+        return bestDelim;
+    }
+
+    function evaluateRv2SimpleStructure(targetTab, srcName, rawText) {
+        var lines = splitCSVIntoRecords(rawText);
+        if (lines.length < 2) {
+            showToast('Источник «' + srcName + '» пуст или не содержит строк');
+            return null;
+        }
+
+        var delim = detectRv2Delimiter(lines);
+        var firstLine = lines.shift().replace(/^\uFEFF/, '');
+        var newHeaders = parseCSVLine(firstLine, delim).map(function(h) {
+            return String(h || '').replace(/^\uFEFF/, '').trim();
+        });
+
+        var oldVisHeaders = targetTab.tableHeaders || [];
+        var oldAllHeaders = (Array.isArray(targetTab.originalHeaders) && targetTab.originalHeaders.length > 0)
+            ? targetTab.originalHeaders
+            : oldVisHeaders;
+
+        var matchedVis = oldVisHeaders.filter(function(h) { return newHeaders.indexOf(h) !== -1; });
+        var removedVis = oldVisHeaders.filter(function(h) { return newHeaders.indexOf(h) === -1; });
+        var removedAll = oldAllHeaders.filter(function(h) { return newHeaders.indexOf(h) === -1; });
+        var addedAll = newHeaders.filter(function(h) { return oldAllHeaders.indexOf(h) === -1; });
+
+        var oldRowCount = Array.isArray(targetTab.globalRows) && targetTab.globalRows.length > 0
+            ? targetTab.globalRows.length
+            : (targetTab.rowCount || 0);
+        var newRowCount = lines.length;
+        var rowDiffPct = oldRowCount > 0 ? Math.round(((newRowCount - oldRowCount) / oldRowCount) * 100) : 0;
+
+        // Расчёт схожести (0..100%) и вероятности ошибки (1..99%)
+        var visScore = oldVisHeaders.length > 0 ? (matchedVis.length / oldVisHeaders.length) * 60 : 0;
+        var unionSet = new Set(oldAllHeaders.concat(newHeaders));
+        var commonAllCount = oldAllHeaders.filter(function(h) { return newHeaders.indexOf(h) !== -1; }).length;
+        var structScore = unionSet.size > 0 ? (commonAllCount / unionSet.size) * 25 : 0;
+        var delimMatch = (!targetTab.delimiter || targetTab.delimiter === delim);
+        var delimScore = delimMatch ? 10 : 0;
+
+        var rowsScore = 5;
+        var riskRows = 0;
+        if (oldRowCount > 0) {
+            var ratio = newRowCount / oldRowCount;
+            if (ratio < 0.5 || ratio > 2.0) { rowsScore = 0; riskRows = 15; }
+            else if (ratio < 0.75 || ratio > 1.5) { rowsScore = 3; riskRows = 7; }
+        }
+
+        var similarity = Math.min(100, Math.max(0, Math.round(visScore + structScore + delimScore + rowsScore)));
+        var riskVis = oldVisHeaders.length > 0 ? (removedVis.length / oldVisHeaders.length) * 50 : 50;
+        var riskStruct = unionSet.size > 0 ? (1 - commonAllCount / unionSet.size) * 25 : 25;
+        var riskDelim = delimMatch ? 0 : 10;
+        var errorProb = Math.min(99, Math.max(1, Math.round(riskVis + riskStruct + riskRows + riskDelim)));
+
+        return {
+            name: srcName,
+            text: rawText,
+            delimiter: delim,
+            headers: newHeaders,
+            lines: lines,
+            audit: {
+                similarity: similarity,
+                errorProb: errorProb,
+                matchedVis: matchedVis,
+                removedVis: removedVis,
+                removedAll: removedAll,
+                addedAll: addedAll,
+                oldRowCount: oldRowCount,
+                newRowCount: newRowCount,
+                rowDiffPct: rowDiffPct,
+                delimMatch: delimMatch
+            }
+        };
+    }
+
+    function renderRv2SimpleReport() {
+        var src = rv2State.source;
+        var tab = rv2State.targetTab;
+        if (!src || !tab || !rv2SimpleReportContainer) return;
+
+        var a = src.audit;
+        if (rv2SimpleDropzone) rv2SimpleDropzone.style.display = 'none';
+        rv2SimpleReportContainer.style.display = 'flex';
+
+        var simColor = a.similarity >= 75 ? '#2f9e44' : (a.similarity >= 45 ? '#d97706' : '#e03131');
+        var riskColor = a.errorProb >= 60 ? '#e03131' : (a.errorProb >= 25 ? '#d97706' : '#2f9e44');
+        var riskVerdict = a.errorProb >= 60 ? 'Высокий риск — проверьте файл' : (a.errorProb >= 25 ? 'Средний риск — есть отличия' : 'Низкий риск — структура совпадает');
+        var sign = a.rowDiffPct > 0 ? '+' : '';
+        var delimLabel = src.delimiter === '\t' ? 'Tab' : (src.delimiter === ',' ? 'Запятая (,)' : 'Точка с запятой (;)');
+
+        var cardsHtml =
+            '<div class="rv2-audit-grid">' +
+                '<div class="rv2-stat-card" style="border-left: 4px solid ' + simColor + ';">' +
+                    '<span class="rv2-stat-label">Соответствие таблиц</span>' +
+                    '<span class="rv2-stat-val" style="color:' + simColor + ';">' + a.similarity + '% совпадения</span>' +
+                    '<span class="rv2-stat-sub">Активных столбцов: <strong>' + a.matchedVis.length + ' из ' + tab.tableHeaders.length + '</strong></span>' +
+                '</div>' +
+                '<div class="rv2-stat-card" style="border-left: 4px solid ' + riskColor + ';">' +
+                    '<span class="rv2-stat-label">Вероятность ошибки</span>' +
+                    '<span class="rv2-stat-val" style="color:' + riskColor + ';">~' + a.errorProb + '%</span>' +
+                    '<span class="rv2-stat-sub">' + riskVerdict + '</span>' +
+                '</div>' +
+                '<div class="rv2-stat-card">' +
+                    '<span class="rv2-stat-label">Объём данных и формат</span>' +
+                    '<span class="rv2-stat-val">' + a.oldRowCount.toLocaleString('ru-RU') + ' ➔ ' + a.newRowCount.toLocaleString('ru-RU') + ' стр. (' + sign + a.rowDiffPct + '%)</span>' +
+                    '<span class="rv2-stat-sub">Разделитель: <strong>' + delimLabel + '</strong>' + (a.delimMatch ? '' : ' <span style="color:#d97706;">(отличается!)</span>') + '</span>' +
+                '</div>' +
+            '</div>';
+
+        var colsHtml = '<div class="rv2-cols-audit-box"><div style="font-size:12.5px; font-weight:700;">Сверка столбцов:</div>';
+        if (a.removedAll.length === 0 && a.addedAll.length === 0) {
+            colsHtml += '<div style="font-size:12.5px; color:#2f9e44; font-weight:600;">✓ Все столбцы (' + src.headers.length + ') полностью соответствуют текущей таблице.</div>';
+        } else {
+            if (a.removedAll.length > 0) {
+                colsHtml += '<div style="font-size:12px;"><strong>Пропали (' + a.removedAll.length + '):</strong> ';
+                a.removedAll.forEach(function(col) {
+                    var isVis = a.removedVis.indexOf(col) !== -1;
+                    colsHtml += '<span class="refresh-col-badge refresh-col-removed">− ' + escapeHtmlSafe(col) + (isVis ? ' (активный!)' : '') + '</span>';
+                });
+                colsHtml += '</div>';
+            }
+            if (a.addedAll.length > 0) {
+                colsHtml += '<div style="font-size:12px;"><strong>Новые в файле (' + a.addedAll.length + '):</strong> ';
+                a.addedAll.forEach(function(col) {
+                    colsHtml += '<span class="refresh-col-badge refresh-col-added">+ ' + escapeHtmlSafe(col) + '</span>';
+                });
+                colsHtml += '</div>';
+            }
+        }
+
+        var zeroMatch = (a.matchedVis.length === 0);
+        var highRisk = (a.errorProb >= 70 && !zeroMatch);
+        if (highRisk) {
+            colsHtml += '<label style="display:inline-flex; align-items:center; gap:6px; margin-top:4px; font-size:12.5px; font-weight:600; color:#d97706; cursor:pointer;">' +
+                '<input type="checkbox" id="rv2ForceConfirmChk" class="pivot-chk" style="margin:0;" />' +
+                '<span>Подтверждаю замену данных в текущей вкладке, несмотря на высокий риск расхождения</span>' +
+            '</label>';
+        }
+        colsHtml += '</div>';
+
+        var oldAllSet = new Set((tab.originalHeaders && tab.originalHeaders.length > 0) ? tab.originalHeaders : tab.tableHeaders);
+        var previewRowsCount = Math.min(6, src.lines.length);
+        var previewHtml = '<div style="font-size:12px; font-weight:600; opacity:0.8; flex-shrink:0;">Предпросмотр первых ' + previewRowsCount + ' строк нового источника:</div>' +
+            '<div class="rv2-preview-wrap"><table class="rv2-preview-table"><thead><tr>';
+        src.headers.forEach(function(h) {
+            var isNew = !oldAllSet.has(h);
+            previewHtml += '<th class="' + (isNew ? 'rv2-col-tag-new' : '') + '" title="' + escapeHtmlSafe(h) + '">' + (isNew ? '+ ' : '') + escapeHtmlSafe(h) + '</th>';
+        });
+        previewHtml += '</tr></thead><tbody>';
+        for (var r = 0; r < previewRowsCount; r++) {
+            var cells = parseCSVLine(src.lines[r], src.delimiter);
+            previewHtml += '<tr>';
+            for (var c = 0; c < src.headers.length; c++) {
+                var val = cells[c] !== undefined ? cells[c] : '';
+                previewHtml += '<td title="' + escapeHtmlSafe(val) + '">' + escapeHtmlSafe(val) + '</td>';
+            }
+            previewHtml += '</tr>';
+        }
+        previewHtml += '</tbody></table></div>';
+
+        rv2SimpleReportContainer.innerHTML = cardsHtml + colsHtml + previewHtml;
+
+        var isHighMatch = (a.similarity >= 70 && !zeroMatch);
+
+        // При высоком совпадении не захламляем подвал кнопкой «Открыть как новую вкладку» — она видна при расхождениях
+        if (rv2OpenAsNewTabBtn) {
+            rv2OpenAsNewTabBtn.style.display = isHighMatch ? 'none' : 'inline-block';
+        }
+        if (rv2StatusText) {
+            rv2StatusText.style.display = isHighMatch ? 'none' : 'block';
+            rv2StatusText.textContent = zeroMatch
+                ? 'Активные столбцы не совпали — откройте как новую вкладку.'
+                : 'Есть расхождения (' + a.similarity + '% совпадения) — проверьте перед заменой.';
+        }
+
+        if (rv2ApplyBtn) {
+            rv2ApplyBtn.style.display = zeroMatch ? 'none' : 'inline-block';
+            rv2ApplyBtn.disabled = highRisk;
+            rv2ApplyBtn.style.opacity = highRisk ? '0.45' : '1';
+        }
+
+        var forceChk = document.getElementById('rv2ForceConfirmChk');
+        if (forceChk && rv2ApplyBtn) {
+            forceChk.onchange = function() {
+                rv2ApplyBtn.disabled = !forceChk.checked;
+                rv2ApplyBtn.style.opacity = forceChk.checked ? '1' : '0.45';
+            };
+        }
+
+        var diffGroup = document.getElementById('rv2DiffActionGroup');
+        var keySel = document.getElementById('rv2SimpleKeySelect');
+        if (diffGroup && keySel) {
+            if (a.matchedVis.length > 0 && Array.isArray(tab.globalRows) && tab.globalRows.length > 0) {
+                keySel.innerHTML = '';
+                var bestKeyIdx = 0;
+                var bestUniqueRatio = -1;
+                var sampleLimit = Math.min(tab.globalRows.length, 1500);
+                a.matchedVis.forEach(function(colName, idx) {
+                    var oldColIdx = tab.tableHeaders.indexOf(colName);
+                    var uniq = new Set();
+                    var nonEmpty = 0;
+                    for (var r = 0; r < sampleLimit; r++) {
+                        var v = String((tab.globalRows[r] && tab.globalRows[r][oldColIdx]) || '').trim();
+                        if (v !== '') { nonEmpty++; uniq.add(v); }
+                    }
+                    var ratio = nonEmpty > 0 ? (uniq.size / nonEmpty) : 0;
+                    if (ratio > bestUniqueRatio) {
+                        bestUniqueRatio = ratio;
+                        bestKeyIdx = idx;
+                    }
+                    var opt = document.createElement('option');
+                    opt.value = colName;
+                    opt.textContent = colName;
+                    keySel.appendChild(opt);
+                });
+                keySel.selectedIndex = bestKeyIdx;
+                diffGroup.style.display = 'inline-flex';
+                var diffBtn = document.getElementById('rv2OpenDiffTabBtn');
+                if (diffBtn) {
+                    diffBtn.classList.remove('attention-pulse');
+                    if (isHighMatch) {
+                        void diffBtn.offsetWidth; // перезапуск CSS-анимации при выборе нового файла
+                        diffBtn.classList.add('attention-pulse');
+                    }
+                }
+            } else {
+                diffGroup.style.display = 'none';
+            }
+        }
+    }
+
+    function areRv2ValuesEquivalent(valA, valB) {
+        if (valA === valB) return true;
+        // Нормализуем пробелы и неразрывные пробелы
+        var sA = String(valA || '').replace(/[\u00A0\s]+/g, ' ').trim();
+        var sB = String(valB || '').replace(/[\u00A0\s]+/g, ' ').trim();
+        if (sA === sB) return true;
+        if (sA === '' || sB === '') return false;
+
+        // Проверяем числа с разными разделителями разрядов/дроби (напр. "1 250,50" vs "1250.5")
+        var numStrA = sA.replace(/\s+/g, '').replace(',', '.');
+        var numStrB = sB.replace(/\s+/g, '').replace(',', '.');
+        if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(numStrA) && /^[+-]?(\d+\.?\d*|\.\d+)$/.test(numStrB)) {
+            var nA = parseFloat(numStrA);
+            var nB = parseFloat(numStrB);
+            if (!isNaN(nA) && !isNaN(nB) && Math.abs(nA - nB) < 1e-9) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function buildRv2DiffDataset(tab, src, keyColName) {
+        var commonCols = tab.tableHeaders.filter(function(h) { return src.headers.indexOf(h) !== -1; });
+        if (commonCols.length === 0 || commonCols.indexOf(keyColName) === -1) return null;
+
+        var oldKeyIdx = tab.tableHeaders.indexOf(keyColName);
+        var newKeyIdx = src.headers.indexOf(keyColName);
+        var oldColIndices = commonCols.map(function(h) { return tab.tableHeaders.indexOf(h); });
+        var newColIndices = commonCols.map(function(h) { return src.headers.indexOf(h); });
+
+        var oldBuckets = new Map();
+        var oldMatchedFlags = new Uint8Array(tab.globalRows.length);
+        for (var i = 0; i < tab.globalRows.length; i++) {
+            var rawKey = String((tab.globalRows[i] && tab.globalRows[i][oldKeyIdx]) || '').trim();
+            var normKey = rawKey.toLowerCase();
+            if (!oldBuckets.has(normKey)) oldBuckets.set(normKey, []);
+            oldBuckets.get(normKey).push(i);
+        }
+
+        var diffHeaders = ['ИЗМ'].concat(commonCols);
+        var diffRows = [];
+        var cntNew = 0, cntUpd = 0, cntDel = 0;
+
+        for (var j = 0; j < src.lines.length; j++) {
+            var parsed = parseCSVLine(src.lines[j], src.delimiter);
+            var newVals = newColIndices.map(function(idx) {
+                return (idx >= 0 && parsed[idx] !== undefined) ? String(parsed[idx]).trim() : '';
+            });
+            var kVal = String((newKeyIdx >= 0 && parsed[newKeyIdx] !== undefined) ? parsed[newKeyIdx] : '').trim();
+            var normK = kVal.toLowerCase();
+
+            var bucket = (normK !== '' && oldBuckets.has(normK)) ? oldBuckets.get(normK) : null;
+            if (bucket && bucket.length > 0) {
+                var matchedOldIdx = bucket.shift();
+                oldMatchedFlags[matchedOldIdx] = 1;
+                var oldRow = tab.globalRows[matchedOldIdx];
+
+                var hasChange = false;
+                var mergedCells = new Array(commonCols.length);
+                for (var c = 0; c < commonCols.length; c++) {
+                    var oVal = String((oldRow && oldRow[oldColIndices[c]]) || '').trim();
+                    var nVal = newVals[c];
+                    if (!areRv2ValuesEquivalent(oVal, nVal)) {
+                        hasChange = true;
+                        mergedCells[c] = oVal + ' ➔ ' + nVal;
+                    } else {
+                        mergedCells[c] = nVal;
+                    }
+                }
+                if (hasChange) {
+                    diffRows.push(['Корр.'].concat(mergedCells));
+                    cntUpd++;
+                }
+            } else {
+                diffRows.push(['Нов.'].concat(newVals));
+                cntNew++;
+            }
+        }
+
+        for (var r = 0; r < tab.globalRows.length; r++) {
+            if (!oldMatchedFlags[r]) {
+                var delRow = tab.globalRows[r];
+                var delCells = oldColIndices.map(function(idx) {
+                    return String((delRow && delRow[idx]) || '').trim();
+                });
+                diffRows.push(['Удал.'].concat(delCells));
+                cntDel++;
+            }
+        }
+
+        return {
+            headers: diffHeaders,
+            rows: diffRows,
+            stats: { added: cntNew, updated: cntUpd, deleted: cntDel }
+        };
+    }
+
+    function loadSourceIntoRv2(srcName, rawText) {
+        if (!rv2State.targetTab) return;
+        var parsed = evaluateRv2SimpleStructure(rv2State.targetTab, srcName, rawText);
+        if (!parsed) return;
+
+        rv2State.source = parsed;
+        if (rv2SelectedFileName) {
+            rv2SelectedFileName.textContent = '📄 ' + srcName;
+            rv2SelectedFileName.title = srcName;
+        }
+        if (rv2ActiveSourceBar) {
+            rv2ActiveSourceBar.classList.add('visible');
+        }
+        renderRv2SimpleReport();
+    }
+
+    function openRv2FileDialog() {
+        if (!rv2FileInput) return;
+        rv2FileInput.value = '';
+        rv2FileInput.click();
+    }
+
+    function handleRv2TabSelectChange() {
+        var srcId = this.value;
+        this.value = '';
+        if (!srcId) return;
+        var srcTab = tabs.find(function(t) { return t.id === srcId; });
+        if (!srcTab) return;
+
+        loadFullDataFromTab(srcTab).then(function(data) {
+            var delim = srcTab.delimiter || ';';
+            function esc(v) {
+                var s = String(v === undefined || v === null ? '' : v);
+                return (s.indexOf(delim) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1)
+                    ? '"' + s.replace(/"/g, '""') + '"' : s;
+            }
+            var csvText = [data.headers.map(esc).join(delim)]
+                .concat(data.rows.map(function(r) { return r.map(esc).join(delim); }))
+                .join('\n');
+            loadSourceIntoRv2('Вкладка: ' + srcTab.name, csvText);
+        });
+    }
+
+    if (rv2SelectFileBtn) rv2SelectFileBtn.addEventListener('click', openRv2FileDialog);
+    if (rv2ChangeFileBtn) rv2ChangeFileBtn.addEventListener('click', openRv2FileDialog);
+
+    if (rv2FileInput) {
+        rv2FileInput.addEventListener('change', function() {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            readFileAsText(file).then(function(text) {
+                loadSourceIntoRv2(file.name, text);
+            }).catch(function() {
+                showToast('Не удалось прочитать файл');
+            });
+        });
+    }
+
+    if (rv2FromTabSelect) rv2FromTabSelect.addEventListener('change', handleRv2TabSelectChange);
+    if (rv2ChangeFromTabSelect) rv2ChangeFromTabSelect.addEventListener('change', handleRv2TabSelectChange);
+
+    if (rv2SimpleDropzone) {
+        rv2SimpleDropzone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            rv2SimpleDropzone.classList.add('dragover');
+        });
+        rv2SimpleDropzone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            rv2SimpleDropzone.classList.remove('dragover');
+        });
+        rv2SimpleDropzone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            rv2SimpleDropzone.classList.remove('dragover');
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files[0]) {
+                readFileAsText(files[0]).then(function(text) {
+                    loadSourceIntoRv2(files[0].name, text);
+                }).catch(function() {
+                    showToast('Не удалось прочитать файл');
+                });
+            }
+        });
+    }
+
+    var rv2OpenDiffTabBtn = document.getElementById('rv2OpenDiffTabBtn');
+    if (rv2OpenDiffTabBtn) {
+        rv2OpenDiffTabBtn.addEventListener('click', function() {
+            var src = rv2State.source;
+            var tab = rv2State.targetTab;
+            var keySel = document.getElementById('rv2SimpleKeySelect');
+            if (!src || !tab || !keySel || !keySel.value) return;
+
+            var keyCol = keySel.value;
+            var diffRes = buildRv2DiffDataset(tab, src, keyCol);
+            if (!diffRes) {
+                showToast('Не удалось построить сравнение по выбранному ключу');
+                return;
+            }
+            if (diffRes.rows.length === 0) {
+                showToast('По ключу «' + keyCol + '» отличий не найдено — таблицы идентичны');
+                return;
+            }
+
+            if (!rv2State.isMinimized) {
+                minimizeRefreshV2Modal();
+            }
+
+            var diffTabName = 'ИЗМ: ' + tab.name;
+            var newTabId = 'tab_' + Date.now();
+            var finalHeaders = diffRes.headers.slice();
+            var finalRows = diffRes.rows;
+
+            function escapeCsvCell(val) {
+                var s = String(val === undefined || val === null ? '' : val);
+                return (s.indexOf(';') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                    ? '"' + s.replace(/"/g, '""') + '"' : s;
+            }
+            var syntheticLines = finalRows.map(function(r) { return r.map(escapeCsvCell).join(';'); });
+
+            var diffTab = {
+                id: newTabId,
+                name: diffTabName,
+                tableHeaders: finalHeaders,
+                originalHeaders: finalHeaders.slice(),
+                rawLines: [],
+                delimiter: ';',
+                globalRows: finalRows,
+                currentFilteredRows: finalRows.slice(),
+                currentPage: 1,
+                pageSize: 50,
+                globalSearchQuery: '',
+                columnFilters: [],
+                cacheSizeMB: getDataSizeMB(syntheticLines),
+                rowCount: finalRows.length,
+                baseHeaderOrder: finalHeaders.slice(),
+                rawHeaders: finalHeaders.slice(),
+                fileHeaderOrder: finalHeaders.slice(),
+                pivotColumns:[0],
+                expandedPaths: [],
+                isDerived: true,
+                isRoot: false,
+                sourceFileName: diffTabName,
+                parentTabIds: [tab.id],
+                pipeline: [],
+                _loaded: true
+            };
+
+            tabs.push(diffTab);
+            activateTab(newTabId);
+
+            showToast(
+                'Дифф открыт: Нов. ' + diffRes.stats.added +
+                ' | Корр. ' + diffRes.stats.updated +
+                ' | Удал. ' + diffRes.stats.deleted
+            );
+
+            compressLinesToGzip(syntheticLines).then(function(gzBlob) {
+                syntheticLines.length = 0;
+                if (gzBlob) {
+                    diffTab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
+                    renderTabsUI();
+                    saveTabToDB(diffTab, gzBlob);
+                } else {
+                    saveTabToDB(diffTab);
+                }
+            });
+        });
+    }
+
+    if (rv2OpenAsNewTabBtn) {
+        rv2OpenAsNewTabBtn.addEventListener('click', function() {
+            var src = rv2State.source;
+            if (!src) return;
+            var cleanName = src.name.replace(/^Вкладка:\s*/i, '');
+            var rawText = src.text;
+            closeRefreshV2Modal();
+            processCSVData(rawText, cleanName);
+        });
+    }
+
+    if (rv2ApplyBtn) {
+        rv2ApplyBtn.addEventListener('click', function() {
+            var src = rv2State.source;
+            var tab = rv2State.targetTab;
+            if (!src || !tab || rv2ApplyBtn.disabled) return;
+
+            if (rv2State.activeMode === 'simple') {
+                var linesCopy = src.lines.slice();
+                var delim = src.delimiter;
+                var headersCopy = src.headers.slice();
+                var hasAddedCols = src.audit.addedAll.length > 0;
+                closeRefreshV2Modal();
+                commitRefreshedDataToTab(tab, linesCopy, delim, headersCopy, hasAddedCols);
+            }
+        });
+    }
+
+    window.openRefreshV2Modal = function(tabId) {
+        var targetTab = tabs.find(function(t) { return t.id === tabId; });
+        if (!targetTab || !rv2Modal) return;
+
+        function finishOpenRv2() {
+            rv2State.targetTab = targetTab;
+            if (rv2TargetTabBadge) {
+                var rowsCount = Array.isArray(targetTab.globalRows) ? targetTab.globalRows.length : (targetTab.rowCount || 0);
+                rv2TargetTabBadge.textContent = targetTab.name + ' (' + rowsCount.toLocaleString('ru-RU') + ' стр.)';
+                rv2TargetTabBadge.title = targetTab.name;
+            }
+            resetRv2SourceUI();
+            setRefreshV2Mode('simple');
+            restoreRefreshV2Modal();
+        }
+
+        if (!targetTab._loaded || !Array.isArray(targetTab.globalRows)) {
+            getTabRawLinesFromDiskOrMemory(targetTab).then(function(rawLines) {
+                var delim = targetTab.delimiter || ';';
+                var hdrs = (Array.isArray(targetTab.tableHeaders) && targetTab.tableHeaders.length > 0)
+                    ? targetTab.tableHeaders
+                    : (targetTab.originalHeaders || []);
+                var origHdrs = (Array.isArray(targetTab.originalHeaders) && targetTab.originalHeaders.length > 0)
+                    ? targetTab.originalHeaders
+                    : hdrs;
+                var idxMap = hdrs.map(function(h) { return origHdrs.indexOf(h); });
+                var rows = [];
+                for (var i = 0; i < rawLines.length; i++) {
+                    var parsed = parseCSVLine(rawLines[i], delim);
+                    var cells = idxMap.map(function(idx) { return (idx >= 0 && parsed[idx] !== undefined) ? parsed[idx] : ''; });
+                    if (cells.length > 0 && cells.some(function(c) { return c !== ''; })) rows.push(cells);
+                }
+                targetTab.tableHeaders = hdrs.slice();
+                targetTab.globalRows = rows;
+                targetTab.currentFilteredRows = rows.slice();
+                targetTab._loaded = true;
+                finishOpenRv2();
+            });
+            return;
+        }
+
+        finishOpenRv2();
+    };
 
 })();
 
