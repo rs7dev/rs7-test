@@ -2064,6 +2064,168 @@
       opacity: 0.72;
     }
 
+    /* === СТИЛИ РЕЖИМА 2: УМНОЕ СЛИЯНИЕ ПО КЛЮЧАМ === */
+    .rv2-smart-box {
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rv2-smart-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .rv2-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .rv2-key-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--input-border);
+      background: var(--panel-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+    .rv2-key-chip:hover {
+      border-color: var(--btn-primary-bg);
+    }
+    .rv2-key-chip.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border-color: var(--btn-primary-bg);
+    }
+    .rv2-rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 780px) {
+      .rv2-rules-grid { grid-template-columns: 1fr; }
+    }
+    .rv2-mini-slider {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 7px;
+      padding: 2px;
+      user-select: none;
+    }
+    .rv2-mini-glider {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      width: calc(50% - 2px);
+      background: var(--btn-primary-bg);
+      border-radius: 5px;
+      transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+      z-index: 1;
+    }
+    .rv2-mini-slider[data-link-mode="all"] .rv2-mini-glider {
+      transform: translateX(100%);
+    }
+    .rv2-mini-opt {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      border: none;
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .rv2-mini-opt.active {
+      color: var(--btn-primary-text);
+    }
+    .rv2-smart-cols-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 6px 10px;
+      max-height: 135px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .rv2-smart-col-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      font-size: 12px;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .rv2-smart-col-item.is-key-locked {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+    .rv2-match-badge {
+      margin-left: auto;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--badge-add-bg);
+      color: var(--badge-add-text);
+      flex-shrink: 0;
+    }
+    .rv2-smart-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 760px) {
+      .rv2-smart-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .rv2-smart-kpi {
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 7px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rv2-smart-kpi-lbl {
+      font-size: 11.5px;
+      opacity: 0.75;
+    }
+    .rv2-smart-kpi-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
   </style>
 
 
@@ -2466,15 +2628,25 @@
             <div id="rv2SimpleReportContainer" style="display: none; flex-direction: column; flex: 1; min-height: 0; gap: 10px;"></div>
         </div>
 
-        <!-- Панель Режима 2 (Заглушка для Этапа 3) -->
+        <!-- Панель Режима 2: Умное слияние и дозаполнение по ключам -->
         <div id="rv2PaneSmart" class="rv2-pane">
-            <div class="rv2-dropzone" style="border-style: solid; opacity: 0.8;">
-                <div style="font-size: 32px;">🧩</div>
-                <div style="font-size: 15px; font-weight: 700;">Режим 2: Умное слияние и дозаполнение по ключам</div>
-                <div style="font-size: 13px; opacity: 0.75; max-width: 500px;">
-                    Этот модуль будет подключён на <strong>Этапе 3</strong> (после завершения и проверки Режима 1).
+            <!-- Дропзона Режима 2 (если источник ещё не выбран) -->
+            <div id="rv2SmartDropzone" class="rv2-dropzone">
+                <div style="font-size: 38px; opacity: 0.78;">🧩</div>
+                <div style="font-size: 15.5px; font-weight: 700;">Выберите новый файл или вкладку для умного слияния по ключам:</div>
+                <div class="rv2-dropzone-actions">
+                    <button type="button" id="rv2SmartSelectFileBtn" class="action-btn primary rv2-dropzone-btn">📂 Выбрать файл CSV</button>
+                    <select id="rv2SmartFromTabSelect" class="rv2-dropzone-select" title="Взять данные из другой открытой вкладки">
+                        <option value="">📋 Из открытой вкладки ▾</option>
+                    </select>
+                </div>
+                <div style="font-size: 13px; opacity: 0.75; max-width: 540px; margin-top: 4px;">
+                    Позволяет обновлять только выбранные столбцы по ключу, добавлять новые строки, удалять отсутствующие или бережно дозаполнять пустые ячейки.
                 </div>
             </div>
+
+            <!-- Рабочий конструктор Режима 2 (виден после выбора источника) -->
+            <div id="rv2SmartWorkspace" style="display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0;"></div>
         </div>
     </div>
 
@@ -2483,8 +2655,10 @@
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0;">
             <div id="rv2StatusText" style="font-size: 13.5px; font-weight: 600;">Ожидание выбора файла для сверки...</div>
             <div id="rv2DiffActionGroup" class="rv2-diff-group">
-                <span style="font-size: 12.5px; opacity: 0.8; white-space: nowrap;">Ключ сверки:</span>
-                <select id="rv2SimpleKeySelect" title="Столбец для поиска совпадений строк"></select>
+                <span id="rv2DiffKeyLabelWrap" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 12.5px; opacity: 0.8; white-space: nowrap;">Ключ сверки:</span>
+                    <select id="rv2SimpleKeySelect" title="Столбец для поиска совпадений строк"></select>
+                </span>
                 <button type="button" id="rv2OpenDiffTabBtn" class="fi-btn" title="Открыть вкладку со столбцом ИЗМ (Нов., Удал., Корр.) и свернуть окно">🔍 Изменения в новой вкладке</button>
             </div>
         </div>
@@ -2767,6 +2941,7 @@ function restoreTabsFromDB() {
                         sortCol: full.sortCol !== undefined ? full.sortCol : null,
                         sortDir: full.sortDir || null,
 
+                        isDiffReport: !!full.isDiffReport,
                         isDerived: !!full.isDerived, isRoot: full.isRoot !== false, sourceFileName: full.sourceFileName || full.name, parentTabIds: full.parentTabIds || [], pipeline: full.pipeline || [],
                         globalRows: null, currentFilteredRows: null, rawLines: null, _loaded: false
                     };
@@ -3880,8 +4055,11 @@ function showRefreshStructureWarning(opts) {
     };
 }
 
-function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openRightPanelOnComplete) {
+function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openRightPanelOnComplete, preserveMissingCols) {
     var oldVisibleHeaders = targetTab.tableHeaders || [];
+    var oldAllHeaders = (Array.isArray(targetTab.originalHeaders) && targetTab.originalHeaders.length > 0)
+        ? targetTab.originalHeaders
+        : oldVisibleHeaders;
 
     // Сохраняем старые настройки по именам столбцов
     var oldPinnedByName = {};
@@ -3904,7 +4082,8 @@ function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openR
     var nextHeaders = [];
     for (var i = 0; i < oldVisibleHeaders.length; i++) {
         var cleanOldH = String(oldVisibleHeaders[i] || '').replace(/^\uFEFF/, '').trim();
-        if (newOrigHeaders.indexOf(cleanOldH) !== -1 && nextHeaders.indexOf(cleanOldH) === -1) {
+        if (!cleanOldH || nextHeaders.indexOf(cleanOldH) !== -1) continue;
+        if (newOrigHeaders.indexOf(cleanOldH) !== -1 || preserveMissingCols) {
             nextHeaders.push(cleanOldH);
         }
     }
@@ -3912,11 +4091,71 @@ function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openR
         nextHeaders = newOrigHeaders.slice(0, limit);
     }
 
+    // Итоговый полный список столбцов (включая сохранённые отсутствующие столбцы для правой панели и GZIP-кэша)
+    var mergedOrigHeaders = newOrigHeaders.slice();
+    if (preserveMissingCols) {
+        oldAllHeaders.forEach(function(h) {
+            var cleanH = String(h || '').replace(/^\uFEFF/, '').trim();
+            if (cleanH && mergedOrigHeaders.indexOf(cleanH) === -1) {
+                mergedOrigHeaders.push(cleanH);
+            }
+        });
+    }
+
+    // Индексируем старые значения отсутствующих столбцов (по первому общему столбцу как ключу)
+    var preservedColsDataByKey = null;
+    var preservedColsDataByIdx = null;
+    var commonOldKeyIdx = -1;
+    var commonNewKeyIdx = -1;
+
+    if (preserveMissingCols && Array.isArray(targetTab.globalRows) && targetTab.globalRows.length > 0) {
+        var hasMissingVis = nextHeaders.some(function(h) { return newOrigHeaders.indexOf(h) === -1; });
+        if (hasMissingVis) {
+            for (var c = 0; c < oldVisibleHeaders.length; c++) {
+                var nIdx = newOrigHeaders.indexOf(oldVisibleHeaders[c]);
+                if (nIdx !== -1) {
+                    commonOldKeyIdx = c;
+                    commonNewKeyIdx = nIdx;
+                    break;
+                }
+            }
+            preservedColsDataByKey = new Map();
+            preservedColsDataByIdx = targetTab.globalRows;
+            if (commonOldKeyIdx !== -1) {
+                for (var r = 0; r < targetTab.globalRows.length; r++) {
+                    var oRow = targetTab.globalRows[r];
+                    var kNorm = typeof normalizeRv2KeyToken === 'function'
+                        ? normalizeRv2KeyToken(oRow[commonOldKeyIdx])
+                        : String(oRow[commonOldKeyIdx] || '').trim().toLowerCase();
+                    if (kNorm !== '' && !preservedColsDataByKey.has(kNorm)) {
+                        preservedColsDataByKey.set(kNorm, oRow);
+                    }
+                }
+            }
+        }
+    }
+
     var rawIdxMap = nextHeaders.map(function(h) { return newOrigHeaders.indexOf(h); });
+    var oldVisIdxMap = nextHeaders.map(function(h) { return oldVisibleHeaders.indexOf(h); });
     var nextRows = [];
-    lines.forEach(function(line) {
+    lines.forEach(function(line, lineIdx) {
         var parsed = parseCSVLine(line, delim);
-        var cells = rawIdxMap.map(function(idx) { return parsed[idx] !== undefined ? parsed[idx] : ''; });
+        var matchedOldRow = null;
+        if (preservedColsDataByKey && commonNewKeyIdx !== -1) {
+            var nk = typeof normalizeRv2KeyToken === 'function'
+                ? normalizeRv2KeyToken(parsed[commonNewKeyIdx])
+                : String(parsed[commonNewKeyIdx] || '').trim().toLowerCase();
+            if (nk !== '') matchedOldRow = preservedColsDataByKey.get(nk) || null;
+        }
+        if (!matchedOldRow && preservedColsDataByIdx && lineIdx < preservedColsDataByIdx.length) {
+            matchedOldRow = preservedColsDataByIdx[lineIdx];
+        }
+
+        var cells = rawIdxMap.map(function(idx, pos) {
+            if (idx >= 0) return parsed[idx] !== undefined ? parsed[idx] : '';
+            var oldPos = oldVisIdxMap[pos];
+            return (matchedOldRow && oldPos >= 0 && matchedOldRow[oldPos] !== undefined) ? matchedOldRow[oldPos] : '';
+        });
         if (cells.length > 0 && cells.some(function(c) { return c !== ''; })) nextRows.push(cells);
     });
 
@@ -3930,14 +4169,43 @@ function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openR
         if (oldFilterByName[h]) nextFilters[idx] = oldFilterByName[h];
     });
 
-    var linesCopy = lines.slice();
+    // Формируем строки для GZIP-архива в точном порядке mergedOrigHeaders
+    var linesCopy;
+    if (preserveMissingCols && mergedOrigHeaders.length > newOrigHeaders.length) {
+        function escCell(v) {
+            var s = String(v === undefined || v === null ? '' : v);
+            return (s.indexOf(delim) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        linesCopy = lines.map(function(l, lIdx) {
+            var p = parseCSVLine(l, delim);
+            var mOld = null;
+            if (preservedColsDataByKey && commonNewKeyIdx !== -1) {
+                var nk2 = typeof normalizeRv2KeyToken === 'function'
+                    ? normalizeRv2KeyToken(p[commonNewKeyIdx])
+                    : String(p[commonNewKeyIdx] || '').trim().toLowerCase();
+                if (nk2 !== '') mOld = preservedColsDataByKey.get(nk2) || null;
+            }
+            if (!mOld && preservedColsDataByIdx && lIdx < preservedColsDataByIdx.length) {
+                mOld = preservedColsDataByIdx[lIdx];
+            }
+            var fullLineCells = mergedOrigHeaders.map(function(hName, mIdx) {
+                if (mIdx < newOrigHeaders.length) return p[mIdx] !== undefined ? p[mIdx] : '';
+                var oPos = oldVisibleHeaders.indexOf(hName);
+                return (mOld && oPos >= 0 && mOld[oPos] !== undefined) ? mOld[oPos] : '';
+            });
+            return fullLineCells.map(escCell).join(delim);
+        });
+    } else {
+        linesCopy = lines.slice();
+    }
     lines.length = 0;
 
     targetTab.delimiter = delim;
     targetTab.rawLines = [];
-    targetTab.originalHeaders = newOrigHeaders;
-    targetTab.rawHeaders = newOrigHeaders.slice();
-    targetTab.fileHeaderOrder = newOrigHeaders.slice();
+    targetTab.originalHeaders = mergedOrigHeaders;
+    targetTab.rawHeaders = mergedOrigHeaders.slice();
+    targetTab.fileHeaderOrder = mergedOrigHeaders.slice();
     targetTab.baseHeaderOrder = nextHeaders.slice();
     targetTab.tableHeaders = nextHeaders;
     targetTab.globalRows = nextRows;
@@ -3952,6 +4220,7 @@ function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openR
     targetTab.selectedRowIndices = new Set();
     targetTab.currentPage = 1;
     targetTab.colWidths = null;
+    targetTab._lastWidthCacheKey = null;
     targetTab._loaded = true;
 
     if (activeTabId === targetTab.id) {
@@ -3960,6 +4229,8 @@ function commitRefreshedDataToTab(targetTab, lines, delim, newOrigHeaders, openR
         if (tHeadEl) tHeadEl.innerHTML = '';
         if (tBodyEl) tBodyEl.innerHTML = '';
         activateTab(targetTab.id);
+        recalculateColumnWidths(targetTab);
+        applyColumnWidthsToTable(targetTab);
         var rightPanelEl = document.getElementById('rightPanel');
         var chooserPanelEl = document.getElementById('columnChooserPanel');
         if (rightPanelEl) {
@@ -9130,6 +9401,30 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         }
         if (rv2PaneSimple) rv2PaneSimple.classList.toggle('active', rv2State.activeMode === 'simple');
         if (rv2PaneSmart) rv2PaneSmart.classList.toggle('active', rv2State.activeMode === 'smart');
+
+        if (rv2State.source) {
+            if (rv2State.activeMode === 'simple') {
+                renderRv2SimpleReport();
+            } else if (typeof renderRv2SmartWorkspace === 'function') {
+                renderRv2SmartWorkspace(true);
+            }
+        } else {
+            if (rv2StatusText) {
+                rv2StatusText.style.display = 'block';
+                rv2StatusText.textContent = rv2State.activeMode === 'simple'
+                    ? 'Ожидание выбора файла для сверки...'
+                    : 'Ожидание выбора источника для умного слияния...';
+            }
+            var diffGroup = document.getElementById('rv2DiffActionGroup');
+            if (diffGroup) diffGroup.style.display = 'none';
+            if (rv2OpenAsNewTabBtn) rv2OpenAsNewTabBtn.style.display = 'none';
+            if (rv2ApplyBtn) {
+                rv2ApplyBtn.disabled = true;
+                rv2ApplyBtn.style.display = 'inline-block';
+                rv2ApplyBtn.style.opacity = '1';
+                rv2ApplyBtn.textContent = rv2State.activeMode === 'simple' ? '✓ Обновить таблицу' : '✓ Применить слияние';
+            }
+        }
     }
 
     function closeRefreshV2Modal() {
@@ -9139,11 +9434,11 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         if (rv2PinBtn) rv2PinBtn.classList.remove('on');
         if (rv2MaxBtn) { rv2MaxBtn.classList.remove('on'); rv2MaxBtn.textContent = '▢'; }
         if (rv2MinBtn) rv2MinBtn.textContent = '—';
+        resetRv2SourceUI();
         rv2State.targetTab = null;
         rv2State.isPinned = false;
         rv2State.isMaximized = false;
         rv2State.isMinimized = false;
-        if (rv2FileInput) rv2FileInput.value = '';
     }
 
     // Перетаскивание окна за шапку + сворачивание/разворачивание кликом по шапке
@@ -9220,8 +9515,13 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     var rv2ChangeFileBtn = document.getElementById('rv2ChangeFileBtn');
     var rv2SimpleReportContainer = document.getElementById('rv2SimpleReportContainer');
     var rv2OpenAsNewTabBtn = document.getElementById('rv2OpenAsNewTabBtn');
+    var rv2SmartDropzone = document.getElementById('rv2SmartDropzone');
+    var rv2SmartWorkspace = document.getElementById('rv2SmartWorkspace');
+    var rv2SmartSelectFileBtn = document.getElementById('rv2SmartSelectFileBtn');
+    var rv2SmartFromTabSelect = document.getElementById('rv2SmartFromTabSelect');
 
-    rv2State.source = null; // { name, text, delimiter, headers, lines, audit }
+    rv2State.source = null;
+    rv2State.smart = null;
 
     function fillSingleRv2TabSelect(selEl, placeholderText) {
         if (!selEl) return;
@@ -9249,11 +9549,13 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
     function populateRv2FromTabSelect() {
         fillSingleRv2TabSelect(rv2FromTabSelect, '📋 Из открытой вкладки ▾');
+        fillSingleRv2TabSelect(rv2SmartFromTabSelect, '📋 Из открытой вкладки ▾');
         fillSingleRv2TabSelect(rv2ChangeFromTabSelect, '📋 Из вкладки ▾');
     }
 
     function resetRv2SourceUI() {
         rv2State.source = null;
+        rv2State.smart = null;
         if (rv2FileInput) rv2FileInput.value = '';
         if (rv2SelectedFileName) rv2SelectedFileName.textContent = '';
         if (rv2ActiveSourceBar) rv2ActiveSourceBar.classList.remove('visible');
@@ -9262,6 +9564,11 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             rv2SimpleReportContainer.style.display = 'none';
             rv2SimpleReportContainer.innerHTML = '';
         }
+        if (rv2SmartDropzone) rv2SmartDropzone.style.display = 'flex';
+        if (rv2SmartWorkspace) {
+            rv2SmartWorkspace.style.display = 'none';
+            rv2SmartWorkspace.innerHTML = '';
+        }
         var diffGroup = document.getElementById('rv2DiffActionGroup');
         if (diffGroup) diffGroup.style.display = 'none';
         if (rv2OpenAsNewTabBtn) rv2OpenAsNewTabBtn.style.display = 'none';
@@ -9269,8 +9576,14 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             rv2ApplyBtn.disabled = true;
             rv2ApplyBtn.style.display = 'inline-block';
             rv2ApplyBtn.style.opacity = '1';
+            rv2ApplyBtn.textContent = rv2State.activeMode === 'simple' ? '✓ Обновить таблицу' : '✓ Применить слияние';
         }
-        if (rv2StatusText) rv2StatusText.textContent = 'Ожидание выбора файла для сверки...';
+        if (rv2StatusText) {
+            rv2StatusText.style.display = 'block';
+            rv2StatusText.textContent = rv2State.activeMode === 'simple'
+                ? 'Ожидание выбора файла для сверки...'
+                : 'Ожидание выбора источника для умного слияния...';
+        }
         populateRv2FromTabSelect();
     }
 
@@ -9285,6 +9598,15 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         rv2FromTabSelect.addEventListener('mousedown', populateRv2FromTabSelect);
         rv2FromTabSelect.addEventListener('focus', populateRv2FromTabSelect);
     }
+    if (rv2SmartFromTabSelect) {
+        rv2SmartFromTabSelect.addEventListener('mousedown', populateRv2FromTabSelect);
+        rv2SmartFromTabSelect.addEventListener('focus', populateRv2FromTabSelect);
+    }
+    if (rv2ChangeFromTabSelect) {
+        rv2ChangeFromTabSelect.addEventListener('mousedown', populateRv2FromTabSelect);
+        rv2ChangeFromTabSelect.addEventListener('focus', populateRv2FromTabSelect);
+    }
+
     if (rv2ChangeFromTabSelect) {
         rv2ChangeFromTabSelect.addEventListener('mousedown', populateRv2FromTabSelect);
         rv2ChangeFromTabSelect.addEventListener('focus', populateRv2FromTabSelect);
@@ -9325,19 +9647,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         return bestDelim;
     }
 
-    function evaluateRv2SimpleStructure(targetTab, srcName, rawText) {
-        var lines = splitCSVIntoRecords(rawText);
-        if (lines.length < 2) {
-            showToast('Источник «' + srcName + '» пуст или не содержит строк');
-            return null;
-        }
-
-        var delim = detectRv2Delimiter(lines);
-        var firstLine = lines.shift().replace(/^\uFEFF/, '');
-        var newHeaders = parseCSVLine(firstLine, delim).map(function(h) {
-            return String(h || '').replace(/^\uFEFF/, '').trim();
-        });
-
+    function buildRv2SourceAudit(targetTab, srcName, newHeaders, parsedRows, delim, rawLinesOrNull) {
         var oldVisHeaders = targetTab.tableHeaders || [];
         var oldAllHeaders = (Array.isArray(targetTab.originalHeaders) && targetTab.originalHeaders.length > 0)
             ? targetTab.originalHeaders
@@ -9351,16 +9661,16 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         var oldRowCount = Array.isArray(targetTab.globalRows) && targetTab.globalRows.length > 0
             ? targetTab.globalRows.length
             : (targetTab.rowCount || 0);
-        var newRowCount = lines.length;
+        var newRowCount = parsedRows.length;
         var rowDiffPct = oldRowCount > 0 ? Math.round(((newRowCount - oldRowCount) / oldRowCount) * 100) : 0;
 
         // Расчёт схожести (0..100%) и вероятности ошибки (1..99%)
-        var visScore = oldVisHeaders.length > 0 ? (matchedVis.length / oldVisHeaders.length) * 60 : 0;
+        var visScore = oldVisHeaders.length > 0 ? (matchedVis.length / oldVisHeaders.length) * 65 : 0;
         var unionSet = new Set(oldAllHeaders.concat(newHeaders));
         var commonAllCount = oldAllHeaders.filter(function(h) { return newHeaders.indexOf(h) !== -1; }).length;
         var structScore = unionSet.size > 0 ? (commonAllCount / unionSet.size) * 25 : 0;
         var delimMatch = (!targetTab.delimiter || targetTab.delimiter === delim);
-        var delimScore = delimMatch ? 10 : 0;
+        var delimScore = delimMatch ? 5 : 2;
 
         var rowsScore = 5;
         var riskRows = 0;
@@ -9371,17 +9681,17 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         }
 
         var similarity = Math.min(100, Math.max(0, Math.round(visScore + structScore + delimScore + rowsScore)));
-        var riskVis = oldVisHeaders.length > 0 ? (removedVis.length / oldVisHeaders.length) * 50 : 50;
+        var riskVis = oldVisHeaders.length > 0 ? (removedVis.length / oldVisHeaders.length) * 55 : 55;
         var riskStruct = unionSet.size > 0 ? (1 - commonAllCount / unionSet.size) * 25 : 25;
-        var riskDelim = delimMatch ? 0 : 10;
+        var riskDelim = delimMatch ? 0 : 4;
         var errorProb = Math.min(99, Math.max(1, Math.round(riskVis + riskStruct + riskRows + riskDelim)));
 
         return {
             name: srcName,
-            text: rawText,
             delimiter: delim,
             headers: newHeaders,
-            lines: lines,
+            rows: parsedRows,
+            lines: rawLinesOrNull,
             audit: {
                 similarity: similarity,
                 errorProb: errorProb,
@@ -9395,6 +9705,32 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 delimMatch: delimMatch
             }
         };
+    }
+
+    function evaluateRv2SimpleStructure(targetTab, srcName, rawText) {
+        var lines = splitCSVIntoRecords(rawText);
+        if (lines.length < 2) {
+            showToast('Источник «' + srcName + '» пуст или не содержит строк');
+            return null;
+        }
+
+        var delim = detectRv2Delimiter(lines);
+        var firstLine = lines.shift().replace(/^\uFEFF/, '');
+        var newHeaders = parseCSVLine(firstLine, delim).map(function(h) {
+            return String(h || '').replace(/^\uFEFF/, '').trim();
+        });
+
+        var parsedRows = new Array(lines.length);
+        var validCount = 0;
+        for (var i = 0; i < lines.length; i++) {
+            var cells = parseCSVLine(lines[i], delim);
+            if (cells.length > 0 && cells.some(function(c) { return c !== ''; })) {
+                parsedRows[validCount++] = cells;
+            }
+        }
+        parsedRows.length = validCount;
+
+        return buildRv2SourceAudit(targetTab, srcName, newHeaders, parsedRows, delim, lines);
     }
 
     function renderRv2SimpleReport() {
@@ -9431,17 +9767,25 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 '</div>' +
             '</div>';
 
+        if (typeof rv2State.preserveMissingCols !== 'boolean') {
+            rv2State.preserveMissingCols = true; // По умолчанию отсутствующие столбцы НЕ удаляем
+        }
+
         var colsHtml = '<div class="rv2-cols-audit-box"><div style="font-size:12.5px; font-weight:700;">Сверка столбцов:</div>';
         if (a.removedAll.length === 0 && a.addedAll.length === 0) {
             colsHtml += '<div style="font-size:12.5px; color:#2f9e44; font-weight:600;">✓ Все столбцы (' + src.headers.length + ') полностью соответствуют текущей таблице.</div>';
         } else {
             if (a.removedAll.length > 0) {
-                colsHtml += '<div style="font-size:12px;"><strong>Пропали (' + a.removedAll.length + '):</strong> ';
+                colsHtml += '<div style="font-size:12px;"><strong>Отсутствуют в новом файле (' + a.removedAll.length + '):</strong> ';
                 a.removedAll.forEach(function(col) {
                     var isVis = a.removedVis.indexOf(col) !== -1;
-                    colsHtml += '<span class="refresh-col-badge refresh-col-removed">− ' + escapeHtmlSafe(col) + (isVis ? ' (активный!)' : '') + '</span>';
+                    colsHtml += '<span class="refresh-col-badge refresh-col-removed">' + escapeHtmlSafe(col) + (isVis ? ' (активный)' : '') + '</span>';
                 });
                 colsHtml += '</div>';
+                colsHtml += '<label style="display:inline-flex; align-items:center; gap:6px; margin-top:2px; font-size:12.5px; font-weight:600; cursor:pointer; user-select:none;">' +
+                    '<input type="checkbox" id="rv2PreserveMissingChk" class="pivot-chk" style="margin:0;"' + (rv2State.preserveMissingCols ? ' checked' : '') + ' />' +
+                    '<span>Не удалять отсутствующие в файле столбцы (оставить в структуре таблицы для последующего обогащения)</span>' +
+                '</label>';
             }
             if (a.addedAll.length > 0) {
                 colsHtml += '<div style="font-size:12px;"><strong>Новые в файле (' + a.addedAll.length + '):</strong> ';
@@ -9453,7 +9797,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         }
 
         var zeroMatch = (a.matchedVis.length === 0);
-        var highRisk = (a.errorProb >= 70 && !zeroMatch);
+        var highRisk = (a.errorProb >= 70 && !zeroMatch && !(a.removedAll.length > 0 && rv2State.preserveMissingCols));
         if (highRisk) {
             colsHtml += '<label style="display:inline-flex; align-items:center; gap:6px; margin-top:4px; font-size:12.5px; font-weight:600; color:#d97706; cursor:pointer;">' +
                 '<input type="checkbox" id="rv2ForceConfirmChk" class="pivot-chk" style="margin:0;" />' +
@@ -9463,26 +9807,69 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         colsHtml += '</div>';
 
         var oldAllSet = new Set((tab.originalHeaders && tab.originalHeaders.length > 0) ? tab.originalHeaders : tab.tableHeaders);
-        var previewRowsCount = Math.min(6, src.lines.length);
-        var previewHtml = '<div style="font-size:12px; font-weight:600; opacity:0.8; flex-shrink:0;">Предпросмотр первых ' + previewRowsCount + ' строк нового источника:</div>' +
-            '<div class="rv2-preview-wrap"><table class="rv2-preview-table"><thead><tr>';
-        src.headers.forEach(function(h) {
-            var isNew = !oldAllSet.has(h);
-            previewHtml += '<th class="' + (isNew ? 'rv2-col-tag-new' : '') + '" title="' + escapeHtmlSafe(h) + '">' + (isNew ? '+ ' : '') + escapeHtmlSafe(h) + '</th>';
-        });
-        previewHtml += '</tr></thead><tbody>';
-        for (var r = 0; r < previewRowsCount; r++) {
-            var cells = parseCSVLine(src.lines[r], src.delimiter);
-            previewHtml += '<tr>';
-            for (var c = 0; c < src.headers.length; c++) {
-                var val = cells[c] !== undefined ? cells[c] : '';
-                previewHtml += '<td title="' + escapeHtmlSafe(val) + '">' + escapeHtmlSafe(val) + '</td>';
-            }
-            previewHtml += '</tr>';
-        }
-        previewHtml += '</tbody></table></div>';
+        var previewRowsCount = Math.min(6, src.rows.length);
+        var hasHiddenOrExtraCols = (src.headers.length !== a.matchedVis.length);
+
+        var previewToolbarHtml =
+            '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; flex-shrink:0;">' +
+                '<div style="font-size:12px; font-weight:600; opacity:0.8;">Предпросмотр первых ' + previewRowsCount + ' строк нового источника:</div>' +
+                (hasHiddenOrExtraCols
+                    ? '<label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; cursor:pointer; user-select:none;">' +
+                        '<input type="checkbox" id="rv2PreviewOnlyActiveChk" class="pivot-chk" style="margin:0;" checked />' +
+                        '<span>Только активные столбцы старой таблицы (' + a.matchedVis.length + ' из ' + src.headers.length + ')</span>' +
+                      '</label>'
+                    : '') +
+            '</div>';
+
+        var previewHtml = previewToolbarHtml + '<div id="rv2PreviewTableHost" class="rv2-preview-wrap"></div>';
 
         rv2SimpleReportContainer.innerHTML = cardsHtml + colsHtml + previewHtml;
+
+        function renderRv2PreviewSubtable(onlyActive) {
+            var host = document.getElementById('rv2PreviewTableHost');
+            if (!host) return;
+
+            var colsToShow = [];
+            if (onlyActive && a.matchedVis.length > 0) {
+                // Показываем строго активные столбцы старой таблицы в её порядке
+                a.matchedVis.forEach(function(h) {
+                    var sIdx = src.headers.indexOf(h);
+                    if (sIdx !== -1) colsToShow.push({ name: h, srcIdx: sIdx, isNew: false });
+                });
+            } else {
+                src.headers.forEach(function(h, sIdx) {
+                    colsToShow.push({ name: h, srcIdx: sIdx, isNew: !oldAllSet.has(h) });
+                });
+            }
+
+            var tbl = '<table class="rv2-preview-table"><thead><tr>';
+            colsToShow.forEach(function(col) {
+                tbl += '<th class="' + (col.isNew ? 'rv2-col-tag-new' : '') + '" title="' + escapeHtmlSafe(col.name) + '">' +
+                    (col.isNew ? '+ ' : '') + escapeHtmlSafe(col.name) + '</th>';
+            });
+            tbl += '</tr></thead><tbody>';
+
+            for (var r = 0; r < previewRowsCount; r++) {
+                var cells = src.rows[r] || [];
+                tbl += '<tr>';
+                for (var c = 0; c < colsToShow.length; c++) {
+                    var val = cells[colsToShow[c].srcIdx] !== undefined ? cells[colsToShow[c].srcIdx] : '';
+                    tbl += '<td title="' + escapeHtmlSafe(val) + '">' + escapeHtmlSafe(val) + '</td>';
+                }
+                tbl += '</tr>';
+            }
+            tbl += '</tbody></table>';
+            host.innerHTML = tbl;
+        }
+
+        renderRv2PreviewSubtable(true);
+
+        var activeColsChk = document.getElementById('rv2PreviewOnlyActiveChk');
+        if (activeColsChk) {
+            activeColsChk.onchange = function() {
+                renderRv2PreviewSubtable(activeColsChk.checked);
+            };
+        }
 
         var isHighMatch = (a.similarity >= 70 && !zeroMatch);
 
@@ -9503,6 +9890,14 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             rv2ApplyBtn.style.opacity = highRisk ? '0.45' : '1';
         }
 
+        var preserveChk = document.getElementById('rv2PreserveMissingChk');
+        if (preserveChk) {
+            preserveChk.onchange = function() {
+                rv2State.preserveMissingCols = preserveChk.checked;
+                renderRv2SimpleReport();
+            };
+        }
+
         var forceChk = document.getElementById('rv2ForceConfirmChk');
         if (forceChk && rv2ApplyBtn) {
             forceChk.onchange = function() {
@@ -9511,10 +9906,15 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             };
         }
 
+        var diffKeyWrap = document.getElementById('rv2DiffKeyLabelWrap');
+        if (diffKeyWrap) diffKeyWrap.style.display = 'inline-flex';
+        if (rv2ApplyBtn) rv2ApplyBtn.textContent = '✓ Обновить таблицу';
+
         var diffGroup = document.getElementById('rv2DiffActionGroup');
         var keySel = document.getElementById('rv2SimpleKeySelect');
         if (diffGroup && keySel) {
             if (a.matchedVis.length > 0 && Array.isArray(tab.globalRows) && tab.globalRows.length > 0) {
+                var prevSelectedKey = keySel.value;
                 keySel.innerHTML = '';
                 var bestKeyIdx = 0;
                 var bestUniqueRatio = -1;
@@ -9537,7 +9937,11 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                     opt.textContent = colName;
                     keySel.appendChild(opt);
                 });
-                keySel.selectedIndex = bestKeyIdx;
+                if (prevSelectedKey && a.matchedVis.indexOf(prevSelectedKey) !== -1) {
+                    keySel.value = prevSelectedKey;
+                } else {
+                    keySel.selectedIndex = bestKeyIdx;
+                }
                 diffGroup.style.display = 'inline-flex';
                 var diffBtn = document.getElementById('rv2OpenDiffTabBtn');
                 if (diffBtn) {
@@ -9553,15 +9957,49 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         }
     }
 
+    function cleanRv2CellText(val) {
+        return String(val === undefined || val === null ? '' : val)
+            .replace(/[\uFEFF\u200B-\u200D\u00AD\r]/g, '')
+            .replace(/[\u00A0\s]+/g, ' ')
+            .trim();
+    }
+
+    function normalizeRv2DateToken(str) {
+        var m = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+        if (!m) return null;
+        var d = m[1].padStart(2, '0');
+        var mo = m[2].padStart(2, '0');
+        var y = m[3].length === 2 ? ('20' + m[3]) : m[3];
+        return y + '-' + mo + '-' + d;
+    }
+
+    var _rv2LatToCyrMap = {
+        'a': 'а', 'b': 'в', 'c': 'с', 'e': 'е', 'h': 'н', 'k': 'к',
+        'm': 'м', 'o': 'о', 'p': 'р', 't': 'т', 'x': 'х', 'y': 'у'
+    };
+
+    function normalizeRv2KeyToken(val) {
+        var s = cleanRv2CellText(val).toLowerCase().replace(/ё/g, 'е');
+        if (s === '') return '';
+        // Заменяем визуально одинаковую латиницу на кириллицу (частая проблема выгрузок 1С/Excel)
+        s = s.replace(/[abcehkmoptxy]/g, function(ch) {
+            return _rv2LatToCyrMap[ch] || ch;
+        });
+        // Убираем ведущие нули у чисто числовых ключей ("00123" -> "123")
+        if (/^0+\d+$/.test(s)) {
+            s = s.replace(/^0+/, '') || '0';
+        }
+        return s;
+    }
+
     function areRv2ValuesEquivalent(valA, valB) {
         if (valA === valB) return true;
-        // Нормализуем пробелы и неразрывные пробелы
-        var sA = String(valA || '').replace(/[\u00A0\s]+/g, ' ').trim();
-        var sB = String(valB || '').replace(/[\u00A0\s]+/g, ' ').trim();
+        var sA = cleanRv2CellText(valA);
+        var sB = cleanRv2CellText(valB);
         if (sA === sB) return true;
         if (sA === '' || sB === '') return false;
 
-        // Проверяем числа с разными разделителями разрядов/дроби (напр. "1 250,50" vs "1250.5")
+        // 1. Числа с разными разделителями тысяч/дроби ("1 250,50" vs "1250.5")
         var numStrA = sA.replace(/\s+/g, '').replace(',', '.');
         var numStrB = sB.replace(/\s+/g, '').replace(',', '.');
         if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(numStrA) && /^[+-]?(\d+\.?\d*|\.\d+)$/.test(numStrB)) {
@@ -9571,7 +10009,23 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 return true;
             }
         }
+
+        // 2. Даты с разными разделителями или без ведущего нуля ("1.5.2026" vs "01/05/2026")
+        var dtA = normalizeRv2DateToken(sA);
+        var dtB = normalizeRv2DateToken(sB);
+        if (dtA && dtB && dtA === dtB) {
+            return true;
+        }
+
         return false;
+    }
+
+    function isRv2RowEqualToNew(oldRow, oldColIndices, newVals) {
+        for (var c = 0; c < oldColIndices.length; c++) {
+            var oVal = oldRow ? oldRow[oldColIndices[c]] : '';
+            if (!areRv2ValuesEquivalent(oVal, newVals[c])) return false;
+        }
+        return true;
     }
 
     function buildRv2DiffDataset(tab, src, keyColName) {
@@ -9583,38 +10037,97 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         var oldColIndices = commonCols.map(function(h) { return tab.tableHeaders.indexOf(h); });
         var newColIndices = commonCols.map(function(h) { return src.headers.indexOf(h); });
 
+        // Экономим RAM: храним одиночный индекс числом, массив создаём только при дубле ключа
         var oldBuckets = new Map();
         var oldMatchedFlags = new Uint8Array(tab.globalRows.length);
         for (var i = 0; i < tab.globalRows.length; i++) {
-            var rawKey = String((tab.globalRows[i] && tab.globalRows[i][oldKeyIdx]) || '').trim();
-            var normKey = rawKey.toLowerCase();
-            if (!oldBuckets.has(normKey)) oldBuckets.set(normKey, []);
-            oldBuckets.get(normKey).push(i);
+            var normKey = normalizeRv2KeyToken(tab.globalRows[i] && tab.globalRows[i][oldKeyIdx]);
+            if (normKey === '') continue;
+            var prev = oldBuckets.get(normKey);
+            if (prev === undefined) {
+                oldBuckets.set(normKey, i);
+            } else if (typeof prev === 'number') {
+                oldBuckets.set(normKey, [prev, i]);
+            } else {
+                prev.push(i);
+            }
         }
 
         var diffHeaders = ['ИЗМ'].concat(commonCols);
         var diffRows = [];
         var cntNew = 0, cntUpd = 0, cntDel = 0;
+        var allNewNormKeys = new Set();
 
-        for (var j = 0; j < src.lines.length; j++) {
-            var parsed = parseCSVLine(src.lines[j], src.delimiter);
-            var newVals = newColIndices.map(function(idx) {
-                return (idx >= 0 && parsed[idx] !== undefined) ? String(parsed[idx]).trim() : '';
-            });
-            var kVal = String((newKeyIdx >= 0 && parsed[newKeyIdx] !== undefined) ? parsed[newKeyIdx] : '').trim();
-            var normK = kVal.toLowerCase();
+        // Первый проход: гасим точные совпадения (защита от ложных Корр. при перестановке дублей ключа)
+        var pendingNewIndices = [];
+        var parsedNewCache = new Array(src.rows.length);
 
-            var bucket = (normK !== '' && oldBuckets.has(normK)) ? oldBuckets.get(normK) : null;
-            if (bucket && bucket.length > 0) {
-                var matchedOldIdx = bucket.shift();
+        for (var j = 0; j < src.rows.length; j++) {
+            var parsed = src.rows[j];
+            var newVals = new Array(newColIndices.length);
+            for (var nc = 0; nc < newColIndices.length; nc++) {
+                var sIdx = newColIndices[nc];
+                newVals[nc] = cleanRv2CellText(sIdx >= 0 ? parsed[sIdx] : '');
+            }
+            var normK = normalizeRv2KeyToken(newKeyIdx >= 0 ? parsed[newKeyIdx] : '');
+            if (normK !== '') allNewNormKeys.add(normK);
+            parsedNewCache[j] = { vals: newVals, normK: normK };
+
+            if (normK !== '' && oldBuckets.has(normK)) {
+                var entry = oldBuckets.get(normK);
+                if (typeof entry === 'number') {
+                    if (isRv2RowEqualToNew(tab.globalRows[entry], oldColIndices, newVals)) {
+                        oldMatchedFlags[entry] = 1;
+                        oldBuckets.delete(normK);
+                        continue;
+                    }
+                } else {
+                    var exactPos = -1;
+                    for (var b = 0; b < entry.length; b++) {
+                        if (isRv2RowEqualToNew(tab.globalRows[entry[b]], oldColIndices, newVals)) {
+                            exactPos = b;
+                            break;
+                        }
+                    }
+                    if (exactPos !== -1) {
+                        var exactOldIdx = entry[exactPos];
+                        oldMatchedFlags[exactOldIdx] = 1;
+                        entry.splice(exactPos, 1);
+                        if (entry.length === 0) oldBuckets.delete(normK);
+                        continue;
+                    }
+                }
+            }
+            pendingNewIndices.push(j);
+        }
+
+        // Второй проход: оставшиеся строки сопоставляем как Корр. или Нов.
+        for (var p = 0; p < pendingNewIndices.length; p++) {
+            var item = parsedNewCache[pendingNewIndices[p]];
+            var nVals = item.vals;
+            var nKey = item.normK;
+
+            var matchedOldIdx = -1;
+            if (nKey !== '' && oldBuckets.has(nKey)) {
+                var remEntry = oldBuckets.get(nKey);
+                if (typeof remEntry === 'number') {
+                    matchedOldIdx = remEntry;
+                    oldBuckets.delete(nKey);
+                } else if (remEntry.length > 0) {
+                    matchedOldIdx = remEntry.shift();
+                    if (remEntry.length === 0) oldBuckets.delete(nKey);
+                }
+            }
+
+            if (matchedOldIdx !== -1) {
                 oldMatchedFlags[matchedOldIdx] = 1;
                 var oldRow = tab.globalRows[matchedOldIdx];
 
                 var hasChange = false;
                 var mergedCells = new Array(commonCols.length);
                 for (var c = 0; c < commonCols.length; c++) {
-                    var oVal = String((oldRow && oldRow[oldColIndices[c]]) || '').trim();
-                    var nVal = newVals[c];
+                    var oVal = cleanRv2CellText(oldRow && oldRow[oldColIndices[c]]);
+                    var nVal = nVals[c];
                     if (!areRv2ValuesEquivalent(oVal, nVal)) {
                         hasChange = true;
                         mergedCells[c] = oVal + ' ➔ ' + nVal;
@@ -9627,7 +10140,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                     cntUpd++;
                 }
             } else {
-                diffRows.push(['Нов.'].concat(newVals));
+                diffRows.push(['Нов.'].concat(nVals));
                 cntNew++;
             }
         }
@@ -9635,6 +10148,8 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         for (var r = 0; r < tab.globalRows.length; r++) {
             if (!oldMatchedFlags[r]) {
                 var delRow = tab.globalRows[r];
+                var delKeyNorm = normalizeRv2KeyToken(delRow && delRow[oldKeyIdx]);
+                if (delKeyNorm !== '' && allNewNormKeys.has(delKeyNorm)) continue;
                 var delCells = oldColIndices.map(function(idx) {
                     return String((delRow && delRow[idx]) || '').trim();
                 });
@@ -9650,20 +10165,28 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         };
     }
 
-    function loadSourceIntoRv2(srcName, rawText) {
-        if (!rv2State.targetTab) return;
-        var parsed = evaluateRv2SimpleStructure(rv2State.targetTab, srcName, rawText);
-        if (!parsed) return;
-
+    function applyLoadedSourceToRv2(parsed) {
         rv2State.source = parsed;
+        rv2State.smart = null;
         if (rv2SelectedFileName) {
-            rv2SelectedFileName.textContent = '📄 ' + srcName;
-            rv2SelectedFileName.title = srcName;
+            rv2SelectedFileName.textContent = '📄 ' + parsed.name;
+            rv2SelectedFileName.title = parsed.name;
         }
         if (rv2ActiveSourceBar) {
             rv2ActiveSourceBar.classList.add('visible');
         }
-        renderRv2SimpleReport();
+        if (rv2State.activeMode === 'smart') {
+            renderRv2SmartWorkspace(true);
+        } else {
+            renderRv2SimpleReport();
+        }
+    }
+
+    function loadSourceIntoRv2(srcName, rawText) {
+        if (!rv2State.targetTab) return;
+        var parsed = evaluateRv2SimpleStructure(rv2State.targetTab, srcName, rawText);
+        if (!parsed) return;
+        applyLoadedSourceToRv2(parsed);
     }
 
     function openRv2FileDialog() {
@@ -9672,28 +10195,40 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         rv2FileInput.click();
     }
 
+    function buildRv2CsvLinesFromRows(headers, rows, delim, includeHeader) {
+        var d = delim || ';';
+        function esc(v) {
+            var s = String(v === undefined || v === null ? '' : v);
+            return (s.indexOf(d) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        var out = [];
+        if (includeHeader && Array.isArray(headers)) {
+            out.push(headers.map(esc).join(d));
+        }
+        for (var i = 0; i < rows.length; i++) {
+            out.push(rows[i].map(esc).join(d));
+        }
+        return out;
+    }
+
     function handleRv2TabSelectChange() {
         var srcId = this.value;
         this.value = '';
-        if (!srcId) return;
+        if (!srcId || !rv2State.targetTab) return;
         var srcTab = tabs.find(function(t) { return t.id === srcId; });
         if (!srcTab) return;
 
         loadFullDataFromTab(srcTab).then(function(data) {
-            var delim = srcTab.delimiter || ';';
-            function esc(v) {
-                var s = String(v === undefined || v === null ? '' : v);
-                return (s.indexOf(delim) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1)
-                    ? '"' + s.replace(/"/g, '""') + '"' : s;
-            }
-            var csvText = [data.headers.map(esc).join(delim)]
-                .concat(data.rows.map(function(r) { return r.map(esc).join(delim); }))
-                .join('\n');
-            loadSourceIntoRv2('Вкладка: ' + srcTab.name, csvText);
+            var srcName = 'Вкладка: ' + srcTab.name;
+            var parsed = buildRv2SourceAudit(rv2State.targetTab, srcName, data.headers, data.rows, srcTab.delimiter || ';', null);
+            if (!parsed) return;
+            applyLoadedSourceToRv2(parsed);
         });
     }
 
     if (rv2SelectFileBtn) rv2SelectFileBtn.addEventListener('click', openRv2FileDialog);
+    if (rv2SmartSelectFileBtn) rv2SmartSelectFileBtn.addEventListener('click', openRv2FileDialog);
     if (rv2ChangeFileBtn) rv2ChangeFileBtn.addEventListener('click', openRv2FileDialog);
 
     if (rv2FileInput) {
@@ -9709,23 +10244,25 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     }
 
     if (rv2FromTabSelect) rv2FromTabSelect.addEventListener('change', handleRv2TabSelectChange);
+    if (rv2SmartFromTabSelect) rv2SmartFromTabSelect.addEventListener('change', handleRv2TabSelectChange);
     if (rv2ChangeFromTabSelect) rv2ChangeFromTabSelect.addEventListener('change', handleRv2TabSelectChange);
 
-    if (rv2SimpleDropzone) {
-        rv2SimpleDropzone.addEventListener('dragover', function(e) {
+    function bindRv2DropzoneEvents(zoneEl) {
+        if (!zoneEl) return;
+        zoneEl.addEventListener('dragover', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            rv2SimpleDropzone.classList.add('dragover');
+            zoneEl.classList.add('dragover');
         });
-        rv2SimpleDropzone.addEventListener('dragleave', function(e) {
+        zoneEl.addEventListener('dragleave', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            rv2SimpleDropzone.classList.remove('dragover');
+            zoneEl.classList.remove('dragover');
         });
-        rv2SimpleDropzone.addEventListener('drop', function(e) {
+        zoneEl.addEventListener('drop', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            rv2SimpleDropzone.classList.remove('dragover');
+            zoneEl.classList.remove('dragover');
             var files = e.dataTransfer && e.dataTransfer.files;
             if (files && files[0]) {
                 readFileAsText(files[0]).then(function(text) {
@@ -9736,89 +10273,634 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             }
         });
     }
+    bindRv2DropzoneEvents(rv2SimpleDropzone);
+    bindRv2DropzoneEvents(rv2SmartDropzone);
+
+        // ==========================================================================
+    // ДВИЖОК РЕЖИМА 2: 4-УРОВНЕВЫЙ МАТЧИНГ СТОЛБЦОВ И УМНОЕ СЛИЯНИЕ ПО КЛЮЧАМ
+    // ==========================================================================
+    function normalizeRv2HeaderName(name) {
+        return String(name || '')
+            .toLowerCase()
+            .replace(/ё/g, 'е')
+            .replace(/[^a-zа-я0-9]+/gi, ' ')
+            .trim();
+    }
+
+    function getRv2StratifiedSample11(rows, colIdx) {
+        var total = rows.length;
+        if (total === 0) return [];
+        var startIdx = Math.floor(total * 0.10);
+        var endIdx = Math.max(startIdx, Math.floor(total * 0.90));
+        var span = endIdx - startIdx;
+        var out = [];
+        for (var k = 0; k < 11; k++) {
+            var rIdx = span > 0 ? Math.min(total - 1, startIdx + Math.round((span * k) / 10)) : Math.min(total - 1, k);
+            var val = cleanRv2CellText(rows[rIdx] && rows[rIdx][colIdx]);
+            if (val !== '') out.push(val.toLowerCase());
+        }
+        return out;
+    }
+
+    function computeRv2SmartColumnMapping(tab, src) {
+        var oldHeaders = tab.tableHeaders || [];
+        var newHeaders = src.headers || [];
+        var usedNewIndices = new Set();
+        var mappings = [];
+
+        var newMeta = newHeaders.map(function(h, idx) {
+            var norm = normalizeRv2HeaderName(h);
+            var tokens = norm ? norm.split(' ').filter(Boolean) : [];
+            return { idx: idx, name: h, norm: norm, tokens: tokens, valueSet: null };
+        });
+
+        function getNewColValueSet(nIdx) {
+            if (newMeta[nIdx].valueSet) return newMeta[nIdx].valueSet;
+            var s = new Set();
+            var limit = Math.min(src.rows.length, 15000);
+            for (var r = 0; r < limit; r++) {
+                var v = cleanRv2CellText(src.rows[r] && src.rows[r][nIdx]);
+                if (v !== '') s.add(v.toLowerCase());
+            }
+            newMeta[nIdx].valueSet = s;
+            return s;
+        }
+
+        // Уровни 1 и 2: точное (100%) и нормализованное (95%) совпадение имён
+        oldHeaders.forEach(function(oName, oIdx) {
+            var exactIdx = newHeaders.indexOf(oName);
+            if (exactIdx !== -1 && !usedNewIndices.has(exactIdx)) {
+                usedNewIndices.add(exactIdx);
+                mappings.push({ oldIdx: oIdx, oldName: oName, newIdx: exactIdx, newName: newHeaders[exactIdx], score: 100, reason: 'точное', checked: true });
+                return;
+            }
+            var oNorm = normalizeRv2HeaderName(oName);
+            if (oNorm !== '') {
+                for (var i = 0; i < newMeta.length; i++) {
+                    if (!usedNewIndices.has(i) && newMeta[i].norm === oNorm) {
+                        usedNewIndices.add(i);
+                        mappings.push({ oldIdx: oIdx, oldName: oName, newIdx: i, newName: newHeaders[i], score: 95, reason: 'название', checked: true });
+                        return;
+                    }
+                }
+            }
+            mappings.push({ oldIdx: oIdx, oldName: oName, newIdx: -1, newName: '', score: 0, reason: '', checked: false });
+        });
+
+        // Уровни 3 и 4 для несовпавших: токены названия + выборка 11 точек из [10%..90%] (при >= 11 уникальных)
+        mappings.forEach(function(m) {
+            if (m.newIdx !== -1) return;
+            var oNorm = normalizeRv2HeaderName(m.oldName);
+            var oTokens = oNorm ? oNorm.split(' ').filter(Boolean) : [];
+
+            var oldUniqueSet = new Set();
+            var checkLimit = Math.min(tab.globalRows.length, 2000);
+            for (var r = 0; r < checkLimit; r++) {
+                var v = cleanRv2CellText(tab.globalRows[r] && tab.globalRows[r][m.oldIdx]);
+                if (v !== '') {
+                    oldUniqueSet.add(v.toLowerCase());
+                    if (oldUniqueSet.size >= 11) break;
+                }
+            }
+            var canCheckDataSample = (oldUniqueSet.size >= 11);
+            var sample11 = canCheckDataSample ? getRv2StratifiedSample11(tab.globalRows, m.oldIdx) : [];
+
+            var bestIdx = -1;
+            var bestScore = 0;
+            var bestReason = '';
+
+            for (var j = 0; j < newMeta.length; j++) {
+                if (usedNewIndices.has(j)) continue;
+                var cand = newMeta[j];
+                var nameScore = 0;
+                if (oTokens.length > 0 && cand.tokens.length > 0) {
+                    var commonT = oTokens.filter(function(t) { return cand.tokens.indexOf(t) !== -1; }).length;
+                    var unionT = new Set(oTokens.concat(cand.tokens)).size;
+                    if (unionT > 0) nameScore = Math.round((commonT / unionT) * 85);
+                }
+
+                var dataScore = 0;
+                if (sample11.length >= 6) {
+                    var nSet = getNewColValueSet(j);
+                    var hits = 0;
+                    for (var s = 0; s < sample11.length; s++) {
+                        if (nSet.has(sample11[s])) hits++;
+                    }
+                    var hitRatio = hits / sample11.length;
+                    if (hitRatio >= 0.45) {
+                        dataScore = Math.round(50 + hitRatio * 38);
+                    }
+                }
+
+                var totalScore = Math.max(nameScore, dataScore);
+                if (totalScore >= 65 && totalScore > bestScore) {
+                    bestScore = totalScore;
+                    bestIdx = j;
+                    bestReason = (dataScore > nameScore) ? 'по данным' : 'по словам';
+                }
+            }
+
+            if (bestIdx !== -1) {
+                usedNewIndices.add(bestIdx);
+                m.newIdx = bestIdx;
+                m.newName = newHeaders[bestIdx];
+                m.score = bestScore;
+                m.reason = bestReason;
+                m.checked = true;
+            }
+        });
+
+        return mappings;
+    }
+
+    function executeRv2SmartMerge(tab, src, smartCfg, collectDiffRows) {
+        var keyOldIndices = smartCfg.keyOldIndices.slice();
+        var activeMappings = smartCfg.mappings.filter(function(m) {
+            return m.newIdx !== -1 && (m.checked || keyOldIndices.indexOf(m.oldIdx) !== -1);
+        });
+
+        var keyPairs = [];
+        for (var k = 0; k < keyOldIndices.length; k++) {
+            var kOld = keyOldIndices[k];
+            var mapItem = smartCfg.mappings.find(function(m) { return m.oldIdx === kOld; });
+            if (!mapItem || mapItem.newIdx === -1) return null;
+            keyPairs.push({ oldIdx: kOld, newIdx: mapItem.newIdx });
+        }
+
+        var newByKey = new Map();
+        var usedNewRows = new Uint8Array(src.rows.length);
+
+        for (var r = 0; r < src.rows.length; r++) {
+            var nRow = src.rows[r];
+            var kParts = new Array(keyPairs.length);
+            var hasAnyKeyVal = false;
+            for (var p = 0; p < keyPairs.length; p++) {
+                var kv = normalizeRv2KeyToken(nRow[keyPairs[p].newIdx]);
+                if (kv !== '') hasAnyKeyVal = true;
+                kParts[p] = kv;
+            }
+            if (!hasAnyKeyVal) continue;
+            var compKey = kParts.join('\x1F');
+            if (!newByKey.has(compKey)) {
+                newByKey.set(compKey, [r]);
+            } else if (smartCfg.linkMode === 'all') {
+                newByKey.get(compKey).push(r);
+            }
+        }
+
+        var oldHeaders = tab.tableHeaders || [];
+        var mergedRows = [];
+        var diffRows = collectDiffRows ? [] : null;
+        var cntNew = 0, cntUpd = 0, cntDel = 0, cntSame = 0;
+
+        for (var i = 0; i < tab.globalRows.length; i++) {
+            var oRow = tab.globalRows[i];
+            var oParts = new Array(keyPairs.length);
+            var oHasKey = false;
+            for (var kp = 0; kp < keyPairs.length; kp++) {
+                var okv = normalizeRv2KeyToken(oRow[keyPairs[kp].oldIdx]);
+                if (okv !== '') oHasKey = true;
+                oParts[kp] = okv;
+            }
+            var oCompKey = oHasKey ? oParts.join('\x1F') : '';
+            var matchedNewIndices = (oCompKey !== '' && newByKey.has(oCompKey)) ? newByKey.get(oCompKey) : null;
+
+            if (matchedNewIndices && matchedNewIndices.length > 0) {
+                for (var m = 0; m < matchedNewIndices.length; m++) {
+                    var nRowIdx = matchedNewIndices[m];
+                    usedNewRows[nRowIdx] = 1;
+                    var srcRow = src.rows[nRowIdx];
+
+                    if (smartCfg.updateMode === 'none') {
+                        mergedRows.push(oRow.slice());
+                        cntSame++;
+                        continue;
+                    }
+
+                    var nextRow = oRow.slice();
+                    var diffRow = collectDiffRows ? ['Корр.'].concat(oRow.slice()) : null;
+                    var rowChanged = false;
+
+                    for (var c = 0; c < activeMappings.length; c++) {
+                        var mp = activeMappings[c];
+                        if (keyOldIndices.indexOf(mp.oldIdx) !== -1) continue;
+                        var oldVal = cleanRv2CellText(oRow[mp.oldIdx]);
+                        var newVal = cleanRv2CellText(srcRow[mp.newIdx]);
+
+                        if (smartCfg.updateMode === 'fill_empty') {
+                            if (oldVal === '' && newVal !== '') {
+                                nextRow[mp.oldIdx] = newVal;
+                                rowChanged = true;
+                                if (diffRow) diffRow[mp.oldIdx + 1] = ' ➔ ' + newVal;
+                            }
+                        } else {
+                            if (newVal !== '' && !areRv2ValuesEquivalent(oldVal, newVal)) {
+                                nextRow[mp.oldIdx] = newVal;
+                                rowChanged = true;
+                                if (diffRow) diffRow[mp.oldIdx + 1] = oldVal + ' ➔ ' + newVal;
+                            }
+                        }
+                    }
+
+                    mergedRows.push(nextRow);
+                    if (rowChanged) {
+                        cntUpd++;
+                        if (diffRows) diffRows.push(diffRow);
+                    } else {
+                        cntSame++;
+                    }
+                }
+            } else {
+                if (smartCfg.deleteMissing) {
+                    cntDel++;
+                    if (diffRows) diffRows.push(['Удал.'].concat(oRow.slice()));
+                } else {
+                    mergedRows.push(oRow.slice());
+                    cntSame++;
+                }
+            }
+        }
+
+        if (smartCfg.addNew) {
+            for (var j = 0; j < src.rows.length; j++) {
+                if (usedNewRows[j]) continue;
+                var newSrcRow = src.rows[j];
+                var createdRow = new Array(oldHeaders.length).fill('');
+                for (var ac = 0; ac < activeMappings.length; ac++) {
+                    var amp = activeMappings[ac];
+                    createdRow[amp.oldIdx] = cleanRv2CellText(newSrcRow[amp.newIdx]);
+                }
+                mergedRows.push(createdRow);
+                cntNew++;
+                if (diffRows) diffRows.push(['Нов.'].concat(createdRow));
+            }
+        }
+
+                return {
+            headers: oldHeaders.slice(),
+            rows: mergedRows,
+            diffHeaders: ['ИЗМ'].concat(oldHeaders),
+            diffRows: diffRows,
+            stats: { added: cntNew, updated: cntUpd, deleted: cntDel, unchanged: cntSame }
+        };
+    }
+
+    function renderRv2SmartWorkspace(reinitConfig) {
+        var src = rv2State.source;
+        var tab = rv2State.targetTab;
+        if (!src || !tab || !rv2SmartWorkspace) return;
+
+        if (rv2SmartDropzone) rv2SmartDropzone.style.display = 'none';
+        rv2SmartWorkspace.style.display = 'flex';
+
+        if (!rv2State.smart || reinitConfig) {
+            var mappings = computeRv2SmartColumnMapping(tab, src);
+            var matchedMappings = mappings.filter(function(m) { return m.newIdx !== -1; });
+
+            var bestOldIdx = matchedMappings.length > 0 ? matchedMappings[0].oldIdx : -1;
+            var bestRatio = -1;
+            var sampleLimit = Math.min(tab.globalRows.length, 1500);
+            matchedMappings.forEach(function(m) {
+                var u = new Set();
+                var ne = 0;
+                for (var r = 0; r < sampleLimit; r++) {
+                    var v = cleanRv2CellText(tab.globalRows[r] && tab.globalRows[r][m.oldIdx]).toLowerCase();
+                    if (v !== '') { ne++; u.add(v); }
+                }
+                var ratio = ne > 0 ? (u.size / ne) : 0;
+                if (ratio > bestRatio) { bestRatio = ratio; bestOldIdx = m.oldIdx; }
+            });
+
+            rv2State.smart = {
+                mappings: mappings,
+                keyOldIndices: bestOldIdx !== -1 ? [bestOldIdx] : [],
+                linkMode: 'first',
+                addNew: true,
+                deleteMissing: false,
+                updateMode: 'overwrite'
+            };
+        }
+
+        var cfg = rv2State.smart;
+        var matchedCols = cfg.mappings.filter(function(m) { return m.newIdx !== -1; });
+
+        if (matchedCols.length === 0) {
+            rv2SmartWorkspace.innerHTML =
+                '<div class="rv2-smart-box" style="align-items:center; text-align:center; padding:28px;">' +
+                    '<div style="font-size:28px;">⚠️</div>' +
+                    '<div style="font-weight:700; font-size:14.5px;">Не удалось автоматически сопоставить ни одного столбца</div>' +
+                    '<div style="font-size:13px; opacity:0.8;">Проверьте, тот ли файл выбран, или откройте его как отдельную вкладку.</div>' +
+                '</div>';
+            if (rv2ApplyBtn) rv2ApplyBtn.disabled = true;
+            return;
+        }
+
+        var keyUniqSet = new Set();
+        var keyNonEmpty = 0;
+        var checkRowsLimit = Math.min(tab.globalRows.length, 5000);
+        if (cfg.keyOldIndices.length > 0) {
+            for (var r = 0; r < checkRowsLimit; r++) {
+                var row = tab.globalRows[r];
+                var parts = cfg.keyOldIndices.map(function(idx) { return cleanRv2CellText(row && row[idx]).toLowerCase(); });
+                if (parts.some(function(p) { return p !== ''; })) {
+                    keyNonEmpty++;
+                    keyUniqSet.add(parts.join('\x1F'));
+                }
+            }
+        }
+        var uniqPct = keyNonEmpty > 0 ? Math.round((keyUniqSet.size / keyNonEmpty) * 100) : 0;
+        var uniqColor = uniqPct >= 98 ? '#2f9e44' : (uniqPct >= 80 ? '#d97706' : '#e03131');
+        var uniqLabel = cfg.keyOldIndices.length === 0
+            ? '<span style="color:#e03131;">Выберите хотя бы 1 столбец ключа</span>'
+            : '<span style="color:' + uniqColor + ';">' + (uniqPct >= 98 ? '✓ Ключ уникален (' + uniqPct + '%)' : '⚠ Уникальность ключа: ' + uniqPct + '% (есть повторы)') + '</span>';
+
+        var chipsHtml = '<div class="rv2-smart-box">' +
+            '<div class="rv2-smart-box-header">' +
+                '<span>1. Ключ связи (можно выбрать несколько столбцов):</span>' +
+                '<span style="font-size:12px;">' + uniqLabel + '</span>' +
+            '</div>' +
+            '<div class="rv2-chips-wrap">';
+        matchedCols.forEach(function(m) {
+            var isKey = cfg.keyOldIndices.indexOf(m.oldIdx) !== -1;
+            chipsHtml += '<button type="button" class="rv2-key-chip' + (isKey ? ' active' : '') + '" data-key-old-idx="' + m.oldIdx + '">' +
+                (isKey ? '✓ ' : '') + escapeHtmlSafe(m.oldName) +
+            '</button>';
+        });
+        chipsHtml += '</div></div>';
+
+        var rulesHtml = '<div class="rv2-rules-grid">' +
+            '<div class="rv2-smart-box">' +
+                '<div class="rv2-smart-box-header"><span>2. Строки и режим связи</span></div>' +
+                '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">' +
+                    '<span style="font-size:12px; opacity:0.8;">Режим:</span>' +
+                    '<div id="rv2SmartLinkSlider" class="rv2-mini-slider" data-link-mode="' + cfg.linkMode + '" style="flex:1; max-width:250px;">' +
+                        '<div class="rv2-mini-glider"></div>' +
+                        '<button type="button" class="rv2-mini-opt' + (cfg.linkMode === 'first' ? ' active' : '') + '" data-link="first">ВПР (1-я)</button>' +
+                        '<button type="button" class="rv2-mini-opt' + (cfg.linkMode === 'all' ? ' active' : '') + '" data-link="all">Обогащение</button>' +
+                    '</div>' +
+                '</div>' +
+                '<label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">' +
+                    '<input type="checkbox" id="rv2SmartAddNewChk" class="pivot-chk" style="margin:0;"' + (cfg.addNew ? ' checked' : '') + ' />' +
+                    '<span>Добавлять новые строки (которых не было)</span>' +
+                '</label>' +
+                '<label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">' +
+                    '<input type="checkbox" id="rv2SmartDelMissChk" class="pivot-chk" style="margin:0;"' + (cfg.deleteMissing ? ' checked' : '') + ' />' +
+                    '<span>Удалять строки, отсутствующие в источнике</span>' +
+                '</label>' +
+            '</div>' +
+            '<div class="rv2-smart-box">' +
+                '<div class="rv2-smart-box-header"><span>3. Совпавшие строки (ячейки)</span></div>' +
+                '<label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">' +
+                    '<input type="radio" name="rv2SmartUpdMode" value="overwrite" style="margin:0;"' + (cfg.updateMode === 'overwrite' ? ' checked' : '') + ' />' +
+                    '<span>Обновлять из нового источника</span>' +
+                '</label>' +
+                '<label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">' +
+                    '<input type="radio" name="rv2SmartUpdMode" value="fill_empty" style="margin:0;"' + (cfg.updateMode === 'fill_empty' ? ' checked' : '') + ' />' +
+                    '<span>Дозаполнять только пустые ячейки</span>' +
+                '</label>' +
+                '<label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">' +
+                    '<input type="radio" name="rv2SmartUpdMode" value="none" style="margin:0;"' + (cfg.updateMode === 'none' ? ' checked' : '') + ' />' +
+                    '<span>Не изменять существующие строки</span>' +
+                '</label>' +
+            '</div>' +
+        '</div>';
+
+        var colsHtml = '<div class="rv2-smart-box">' +
+            '<div class="rv2-smart-box-header">' +
+                '<span>4. Столбцы для обновления (совпавшие отмечены автоматически):</span>' +
+                '<div style="display:flex; gap:6px;">' +
+                    '<button type="button" id="rv2SmartColsAllBtn" class="fi-btn" style="padding:2px 8px; font-size:11.5px;">Выбрать все</button>' +
+                    '<button type="button" id="rv2SmartColsNoneBtn" class="fi-btn" style="padding:2px 8px; font-size:11.5px;">Снять все</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="rv2-smart-cols-grid">';
+        matchedCols.forEach(function(m) {
+            var isKey = cfg.keyOldIndices.indexOf(m.oldIdx) !== -1;
+            var labelTitle = m.oldName === m.newName ? m.oldName : (m.oldName + ' ⇐ ' + m.newName);
+            var badgeText = m.score === 100 ? '100%' : ('~' + m.score + '% ' + m.reason);
+            colsHtml += '<label class="rv2-smart-col-item' + (isKey ? ' is-key-locked' : '') + '" title="' + escapeHtmlSafe(labelTitle) + '">' +
+                '<input type="checkbox" class="pivot-chk rv2-smart-col-chk" data-col-old-idx="' + m.oldIdx + '" style="margin:0;"' +
+                    ((m.checked || isKey) ? ' checked' : '') + (isKey ? ' disabled' : '') + ' />' +
+                '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtmlSafe(labelTitle) + '</span>' +
+                '<span class="rv2-match-badge">' + badgeText + '</span>' +
+            '</label>';
+        });
+        colsHtml += '</div></div>';
+
+        var previewMerge = cfg.keyOldIndices.length > 0 ? executeRv2SmartMerge(tab, src, cfg, false) : null;
+        var st = previewMerge ? previewMerge.stats : { added: 0, updated: 0, deleted: 0, unchanged: tab.globalRows.length };
+        var totalChanges = st.added + st.updated + st.deleted;
+
+        var kpiHtml = '<div class="rv2-smart-stats-grid">' +
+            '<div class="rv2-smart-kpi" style="border-left:4px solid #2f9e44;">' +
+                '<span class="rv2-smart-kpi-lbl">Новых строк (Нов.)</span>' +
+                '<span class="rv2-smart-kpi-val" style="color:#2f9e44;">+' + st.added.toLocaleString('ru-RU') + '</span>' +
+            '</div>' +
+            '<div class="rv2-smart-kpi" style="border-left:4px solid #d97706;">' +
+                '<span class="rv2-smart-kpi-lbl">Обновится (Корр.)</span>' +
+                '<span class="rv2-smart-kpi-val" style="color:#d97706;">' + st.updated.toLocaleString('ru-RU') + '</span>' +
+            '</div>' +
+            '<div class="rv2-smart-kpi" style="border-left:4px solid #e03131;">' +
+                '<span class="rv2-smart-kpi-lbl">Удалится (Удал.)</span>' +
+                '<span class="rv2-smart-kpi-val" style="color:#e03131;">' + st.deleted.toLocaleString('ru-RU') + '</span>' +
+            '</div>' +
+            '<div class="rv2-smart-kpi">' +
+                '<span class="rv2-smart-kpi-lbl">Без изменений</span>' +
+                '<span class="rv2-smart-kpi-val">' + st.unchanged.toLocaleString('ru-RU') + '</span>' +
+            '</div>' +
+        '</div>';
+
+        rv2SmartWorkspace.innerHTML = chipsHtml + rulesHtml + colsHtml + kpiHtml;
+
+        if (rv2StatusText) {
+            rv2StatusText.style.display = 'block';
+            rv2StatusText.textContent = cfg.keyOldIndices.length === 0
+                ? 'Выберите хотя бы один ключевой столбец'
+                : (totalChanges > 0 ? 'Будет изменено/добавлено строк: ' + totalChanges.toLocaleString('ru-RU') : 'По выбранным правилам изменений нет');
+        }
+        if (rv2OpenAsNewTabBtn) rv2OpenAsNewTabBtn.style.display = 'none';
+
+        var diffGroup = document.getElementById('rv2DiffActionGroup');
+        var diffKeyWrap = document.getElementById('rv2DiffKeyLabelWrap');
+        var diffBtn = document.getElementById('rv2OpenDiffTabBtn');
+        if (diffGroup) {
+            if (diffKeyWrap) diffKeyWrap.style.display = 'none';
+            diffGroup.style.display = totalChanges > 0 ? 'inline-flex' : 'none';
+            if (diffBtn && totalChanges > 0) {
+                diffBtn.classList.remove('attention-pulse');
+                void diffBtn.offsetWidth;
+                diffBtn.classList.add('attention-pulse');
+            }
+        }
+
+        if (rv2ApplyBtn) {
+            rv2ApplyBtn.style.display = 'inline-block';
+            rv2ApplyBtn.disabled = (cfg.keyOldIndices.length === 0 || totalChanges === 0);
+            rv2ApplyBtn.style.opacity = rv2ApplyBtn.disabled ? '0.45' : '1';
+            rv2ApplyBtn.textContent = totalChanges > 0
+                ? ('✓ Применить слияние (' + totalChanges.toLocaleString('ru-RU') + ')')
+                : '✓ Применить слияние';
+        }
+
+        rv2SmartWorkspace.querySelectorAll('.rv2-key-chip').forEach(function(chip) {
+            chip.addEventListener('click', function() {
+                var idx = parseInt(this.getAttribute('data-key-old-idx'), 10);
+                var pos = cfg.keyOldIndices.indexOf(idx);
+                if (pos !== -1) {
+                    if (cfg.keyOldIndices.length > 1) cfg.keyOldIndices.splice(pos, 1);
+                } else {
+                    cfg.keyOldIndices.push(idx);
+                }
+                renderRv2SmartWorkspace(false);
+            });
+        });
+
+        var linkSlider = document.getElementById('rv2SmartLinkSlider');
+        if (linkSlider) {
+            linkSlider.querySelectorAll('.rv2-mini-opt').forEach(function(optBtn) {
+                optBtn.addEventListener('click', function() {
+                    cfg.linkMode = this.getAttribute('data-link') === 'all' ? 'all' : 'first';
+                    if (cfg.linkMode === 'all' && cfg.updateMode === 'none') {
+                        cfg.updateMode = 'overwrite';
+                    }
+                    renderRv2SmartWorkspace(false);
+                });
+            });
+        }
+
+        var addChk = document.getElementById('rv2SmartAddNewChk');
+        if (addChk) addChk.onchange = function() { cfg.addNew = addChk.checked; renderRv2SmartWorkspace(false); };
+
+        var delChk = document.getElementById('rv2SmartDelMissChk');
+        if (delChk) delChk.onchange = function() { cfg.deleteMissing = delChk.checked; renderRv2SmartWorkspace(false); };
+
+        rv2SmartWorkspace.querySelectorAll('input[name="rv2SmartUpdMode"]').forEach(function(rad) {
+            rad.onchange = function() {
+                if (this.checked) {
+                    cfg.updateMode = this.value;
+                    if (cfg.updateMode === 'none') {
+                        cfg.linkMode = 'first';
+                    }
+                    renderRv2SmartWorkspace(false);
+                }
+            };
+        });
+
+        rv2SmartWorkspace.querySelectorAll('.rv2-smart-col-chk').forEach(function(chk) {
+            chk.onchange = function() {
+                var cIdx = parseInt(this.getAttribute('data-col-old-idx'), 10);
+                var mObj = cfg.mappings.find(function(item) { return item.oldIdx === cIdx; });
+                if (mObj) mObj.checked = chk.checked;
+                renderRv2SmartWorkspace(false);
+            };
+        });
+
+        var allBtn = document.getElementById('rv2SmartColsAllBtn');
+        if (allBtn) allBtn.onclick = function() {
+            matchedCols.forEach(function(m) { m.checked = true; });
+            renderRv2SmartWorkspace(false);
+        };
+
+        var noneBtn = document.getElementById('rv2SmartColsNoneBtn');
+        if (noneBtn) noneBtn.onclick = function() {
+            matchedCols.forEach(function(m) {
+                if (cfg.keyOldIndices.indexOf(m.oldIdx) === -1) m.checked = false;
+            });
+            renderRv2SmartWorkspace(false);
+        };
+    }
+
+        function openRv2DiffTabFromDataset(tab, diffHeaders, diffRows, stats) {
+        if (!diffRows || diffRows.length === 0) {
+            showToast('Отличий не найдено — таблицы идентичны');
+            return;
+        }
+        if (!rv2State.isMinimized) {
+            minimizeRefreshV2Modal();
+        }
+
+        var diffTabName = 'ИЗМ: ' + tab.name;
+        var newTabId = 'tab_' + Date.now();
+        var finalHeaders = diffHeaders.slice();
+        var finalRows = diffRows;
+        var syntheticLines = buildRv2CsvLinesFromRows(finalHeaders, finalRows, ';', false);
+
+        var diffTab = {
+            id: newTabId,
+            name: diffTabName,
+            tableHeaders: finalHeaders,
+            originalHeaders: finalHeaders.slice(),
+            rawLines: [],
+            delimiter: ';',
+            globalRows: finalRows,
+            currentFilteredRows: finalRows.slice(),
+            currentPage: 1,
+            pageSize: 50,
+            globalSearchQuery: '',
+            columnFilters: [],
+            cacheSizeMB: getDataSizeMB(syntheticLines),
+            rowCount: finalRows.length,
+            baseHeaderOrder: finalHeaders.slice(),
+            rawHeaders: finalHeaders.slice(),
+            fileHeaderOrder: finalHeaders.slice(),
+            pivotColumns: [0],
+            expandedPaths: [],
+            isDiffReport: true,
+            isDerived: false,
+            isRoot: true,
+            sourceFileName: diffTabName,
+            parentTabIds: [],
+            pipeline: [],
+            _loaded: true
+        };
+
+        tabs.push(diffTab);
+        activateTab(newTabId);
+        recalculateColumnWidths(diffTab);
+        applyColumnWidthsToTable(diffTab);
+
+        showToast(
+            'Дифф открыт: Нов. ' + stats.added +
+            ' | Корр. ' + stats.updated +
+            ' | Удал. ' + stats.deleted
+        );
+
+        compressLinesToGzip(syntheticLines).then(function(gzBlob) {
+            syntheticLines.length = 0;
+            if (gzBlob) {
+                diffTab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
+                renderTabsUI();
+                saveTabToDB(diffTab, gzBlob);
+            } else {
+                saveTabToDB(diffTab);
+            }
+        });
+    }
 
     var rv2OpenDiffTabBtn = document.getElementById('rv2OpenDiffTabBtn');
     if (rv2OpenDiffTabBtn) {
         rv2OpenDiffTabBtn.addEventListener('click', function() {
             var src = rv2State.source;
             var tab = rv2State.targetTab;
-            var keySel = document.getElementById('rv2SimpleKeySelect');
-            if (!src || !tab || !keySel || !keySel.value) return;
+            if (!src || !tab) return;
 
+            if (rv2State.activeMode === 'smart') {
+                if (!rv2State.smart || rv2State.smart.keyOldIndices.length === 0) return;
+                var smartRes = executeRv2SmartMerge(tab, src, rv2State.smart, true);
+                if (!smartRes) return;
+                openRv2DiffTabFromDataset(tab, smartRes.diffHeaders, smartRes.diffRows, smartRes.stats);
+                return;
+            }
+
+            var keySel = document.getElementById('rv2SimpleKeySelect');
+            if (!keySel || !keySel.value) return;
             var keyCol = keySel.value;
             var diffRes = buildRv2DiffDataset(tab, src, keyCol);
             if (!diffRes) {
                 showToast('Не удалось построить сравнение по выбранному ключу');
                 return;
             }
-            if (diffRes.rows.length === 0) {
-                showToast('По ключу «' + keyCol + '» отличий не найдено — таблицы идентичны');
-                return;
-            }
-
-            if (!rv2State.isMinimized) {
-                minimizeRefreshV2Modal();
-            }
-
-            var diffTabName = 'ИЗМ: ' + tab.name;
-            var newTabId = 'tab_' + Date.now();
-            var finalHeaders = diffRes.headers.slice();
-            var finalRows = diffRes.rows;
-
-            function escapeCsvCell(val) {
-                var s = String(val === undefined || val === null ? '' : val);
-                return (s.indexOf(';') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
-                    ? '"' + s.replace(/"/g, '""') + '"' : s;
-            }
-            var syntheticLines = finalRows.map(function(r) { return r.map(escapeCsvCell).join(';'); });
-
-            var diffTab = {
-                id: newTabId,
-                name: diffTabName,
-                tableHeaders: finalHeaders,
-                originalHeaders: finalHeaders.slice(),
-                rawLines: [],
-                delimiter: ';',
-                globalRows: finalRows,
-                currentFilteredRows: finalRows.slice(),
-                currentPage: 1,
-                pageSize: 50,
-                globalSearchQuery: '',
-                columnFilters: [],
-                cacheSizeMB: getDataSizeMB(syntheticLines),
-                rowCount: finalRows.length,
-                baseHeaderOrder: finalHeaders.slice(),
-                rawHeaders: finalHeaders.slice(),
-                fileHeaderOrder: finalHeaders.slice(),
-                pivotColumns:[0],
-                expandedPaths: [],
-                isDerived: true,
-                isRoot: false,
-                sourceFileName: diffTabName,
-                parentTabIds: [tab.id],
-                pipeline: [],
-                _loaded: true
-            };
-
-            tabs.push(diffTab);
-            activateTab(newTabId);
-
-            showToast(
-                'Дифф открыт: Нов. ' + diffRes.stats.added +
-                ' | Корр. ' + diffRes.stats.updated +
-                ' | Удал. ' + diffRes.stats.deleted
-            );
-
-            compressLinesToGzip(syntheticLines).then(function(gzBlob) {
-                syntheticLines.length = 0;
-                if (gzBlob) {
-                    diffTab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
-                    renderTabsUI();
-                    saveTabToDB(diffTab, gzBlob);
-                } else {
-                    saveTabToDB(diffTab);
-                }
-            });
+            openRv2DiffTabFromDataset(tab, diffRes.headers, diffRes.rows, diffRes.stats);
         });
     }
 
@@ -9827,7 +10909,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             var src = rv2State.source;
             if (!src) return;
             var cleanName = src.name.replace(/^Вкладка:\s*/i, '');
-            var rawText = src.text;
+            var rawText = buildRv2CsvLinesFromRows(src.headers, src.rows, src.delimiter, true).join('\n');
             closeRefreshV2Modal();
             processCSVData(rawText, cleanName);
         });
@@ -9839,16 +10921,36 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             var tab = rv2State.targetTab;
             if (!src || !tab || rv2ApplyBtn.disabled) return;
 
-            if (rv2State.activeMode === 'simple') {
-                var linesCopy = src.lines.slice();
+                        if (rv2State.activeMode === 'simple') {
+                var linesCopy = Array.isArray(src.lines)
+                    ? src.lines.slice()
+                    : buildRv2CsvLinesFromRows(src.headers, src.rows, src.delimiter, false);
                 var delim = src.delimiter;
                 var headersCopy = src.headers.slice();
                 var hasAddedCols = src.audit.addedAll.length > 0;
+                var keepMissing = (rv2State.preserveMissingCols !== false);
                 closeRefreshV2Modal();
-                commitRefreshedDataToTab(tab, linesCopy, delim, headersCopy, hasAddedCols);
+                commitRefreshedDataToTab(tab, linesCopy, delim, headersCopy, hasAddedCols, keepMissing);
+            } else if (rv2State.activeMode === 'smart') {
+                if (!rv2State.smart || rv2State.smart.keyOldIndices.length === 0) return;
+                var mergeOut = executeRv2SmartMerge(tab, src, rv2State.smart, false);
+                if (!mergeOut) return;
+
+                var delimSmart = tab.delimiter || ';';
+                var mergedLines = buildRv2CsvLinesFromRows(mergeOut.headers, mergeOut.rows, delimSmart, false);
+                var headersSmart = mergeOut.headers.slice();
+                var st = mergeOut.stats;
+                closeRefreshV2Modal();
+                commitRefreshedDataToTab(tab, mergedLines, delimSmart, headersSmart, false, true);
+                showToast(
+                    'Слияние выполнено: Нов. +' + st.added +
+                    ' | Корр. ' + st.updated +
+                    ' | Удал. ' + st.deleted
+                );
             }
         });
     }
+
 
     window.openRefreshV2Modal = function(tabId) {
         var targetTab = tabs.find(function(t) { return t.id === tabId; });
