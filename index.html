@@ -2226,6 +2226,94 @@
       font-weight: 700;
     }
 
+        /* === УМНЫЙ ОВЕРЛЕЙ ПРОГРЕССА (ВАРИАНТ 1) === */
+    #globalProgressOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: all;
+    }
+    #globalProgressOverlay.open {
+      display: flex;
+    }
+    .gpo-card {
+      width: 390px;
+      max-width: 92vw;
+      background: var(--panel-bg);
+      color: var(--text-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: infoModalAppear 0.14s ease-out;
+    }
+    .gpo-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .gpo-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid var(--input-border);
+      border-top-color: var(--btn-primary-bg);
+      border-radius: 50%;
+      animation: gpoSpin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes gpoSpin {
+      to { transform: rotate(360deg); }
+    }
+    .gpo-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .gpo-track {
+      flex: 1;
+      height: 8px;
+      background: var(--bg-color);
+      border: 1px solid var(--panel-border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .gpo-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--btn-primary-bg);
+      border-radius: 99px;
+      transition: width 0.08s linear;
+    }
+    .gpo-pct {
+      font-size: 12.5px;
+      font-weight: 700;
+      min-width: 36px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .gpo-counter {
+      font-size: 12.5px;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+    }
+    .gpo-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 2px;
+    }
+
+
   </style>
 
 
@@ -2670,6 +2758,25 @@
     </div>
 </div>
 
+<!-- УМНЫЙ ОВЕРЛЕЙ ПРОГРЕССА (ВАРИАНТ 1) -->
+<div id="globalProgressOverlay" role="dialog" aria-modal="true" aria-labelledby="gpoTitle">
+    <div class="gpo-card">
+        <div class="gpo-header">
+            <div class="gpo-spinner"></div>
+            <span id="gpoTitle">Обработка данных...</span>
+        </div>
+        <div class="gpo-bar-row">
+            <div class="gpo-track">
+                <div id="gpoFill" class="gpo-fill"></div>
+            </div>
+            <span id="gpoPct" class="gpo-pct">0%</span>
+        </div>
+        <div id="gpoCounter" class="gpo-counter">Подготовка...</div>
+        <div class="gpo-footer">
+            <button type="button" id="gpoCancelBtn" class="fi-btn">Отмена</button>
+        </div>
+    </div>
+</div>
 
 <script>
 var tabs = []; 
@@ -2680,26 +2787,211 @@ var rawCSVLines = [];
 var rawDelimiter = ';';
 
 // ==========================================================================
+// УМНЫЙ КОНТРОЛЛЕР ПРОГРЕССА С КНОПКОЙ ОТМЕНЫ (ВАРИАНТ 1)
+// ==========================================================================
+var ProgressRunner = (function() {
+    var activeTask = null;
+    var showTimer = null;
+
+    function getEls() {
+        return {
+            overlay: document.getElementById('globalProgressOverlay'),
+            title: document.getElementById('gpoTitle'),
+            fill: document.getElementById('gpoFill'),
+            pct: document.getElementById('gpoPct'),
+            counter: document.getElementById('gpoCounter'),
+            cancelBtn: document.getElementById('gpoCancelBtn')
+        };
+    }
+
+    function formatNum(n) {
+        return Number(n || 0).toLocaleString('ru-RU');
+    }
+
+    function renderState(titleText, done, total) {
+        var els = getEls();
+        if (!els.overlay) return;
+        if (titleText) els.title.textContent = titleText;
+        if (total > 0) {
+            var clampedDone = Math.min(done, total);
+            var percent = Math.min(100, Math.max(0, Math.round((clampedDone / total) * 100)));
+            els.fill.style.width = percent + '%';
+            els.pct.textContent = percent + '%';
+            els.counter.textContent = 'Обработано: ' + formatNum(clampedDone) + ' из ' + formatNum(total) + ' строк';
+        } else {
+            els.fill.style.width = '35%';
+            els.pct.textContent = '...';
+            els.counter.textContent = done > 0 ? ('Обработано: ' + formatNum(done) + ' строк') : 'Пожалуйста, подождите...';
+        }
+    }
+
+    function start(titleText, totalRows, immediate) {
+        finish();
+        var token = {
+            cancelled: false,
+            title: titleText || 'Обработка данных...',
+            total: totalRows || 0,
+            done: 0,
+            lastYieldTime: performance.now(),
+            onAbort: null
+        };
+        activeTask = token;
+
+        var els = getEls();
+        if (els.cancelBtn) {
+            els.cancelBtn.disabled = false;
+            els.cancelBtn.textContent = 'Отмена';
+            els.cancelBtn.onclick = function() {
+                token.cancelled = true;
+                els.cancelBtn.disabled = true;
+                els.cancelBtn.textContent = 'Отмена...';
+                if (els.title) els.title.textContent = 'Отмена операции...';
+                if (typeof token.onAbort === 'function') {
+                    try { token.onAbort(); } catch (e) {}
+                }
+            };
+        }
+
+        renderState(token.title, 0, token.total);
+
+        if (immediate) {
+            if (els.overlay) els.overlay.classList.add('open');
+        } else {
+            showTimer = setTimeout(function() {
+                if (activeTask === token && !token.cancelled && els.overlay) {
+                    els.overlay.classList.add('open');
+                }
+            }, 180);
+        }
+
+        return {
+            get cancelled() { return token.cancelled; },
+            setTotal: function(newTotal) {
+                token.total = newTotal || 0;
+                renderState(token.title, token.done, token.total);
+            },
+            setTitle: function(newTitle) {
+                token.title = newTitle;
+                renderState(token.title, token.done, token.total);
+            },
+            setOnAbort: function(fn) {
+                token.onAbort = fn;
+            },
+            setByteProgress: function(loadedBytes, totalBytes) {
+                var els = getEls();
+                if (!els.overlay) return;
+                if (totalBytes > 0) {
+                    var percent = Math.min(100, Math.max(0, Math.round((loadedBytes / totalBytes) * 100)));
+                    els.fill.style.width = percent + '%';
+                    els.pct.textContent = percent + '%';
+                    var mbLoaded = (loadedBytes / (1024 * 1024)).toFixed(1);
+                    var mbTotal = (totalBytes / (1024 * 1024)).toFixed(1);
+                    els.counter.textContent = 'Чтение с диска: ' + mbLoaded + ' из ' + mbTotal + ' МБ';
+                }
+            },
+            step: async function(doneCount, forceYield) {
+                token.done = doneCount;
+                var now = performance.now();
+                if (forceYield || now - token.lastYieldTime >= 35) {
+                    token.lastYieldTime = now;
+                    renderState(token.title, token.done, token.total);
+                    await new Promise(function(resolve) { setTimeout(resolve, 0); });
+                }
+                if (token.cancelled) {
+                    var err = new Error('CANCELLED_BY_USER');
+                    err.isUserCancel = true;
+                    throw err;
+                }
+            }
+        };
+    }
+
+    function finish() {
+        if (showTimer) {
+            clearTimeout(showTimer);
+            showTimer = null;
+        }
+        activeTask = null;
+        var els = getEls();
+        if (els.overlay) {
+            els.overlay.classList.remove('open');
+        }
+    }
+
+    return { start: start, finish: finish };
+})();
+
+// ==========================================================================
 // УТИЛИТЫ ДЛЯ РАБОТЫ С ФАЙЛАМИ
 // ==========================================================================
 
-function readFileAsText(file) {
-    return new Promise(function(resolve, reject) {
-        var reader = new FileReader();
-        reader.onload = function(evt) {
-            var text = evt.target.result;
-            if (text.indexOf(String.fromCharCode(65533)) !== -1) {
-                var ur = new FileReader();
-                ur.onload = function(eUtf) { resolve(eUtf.target.result); };
-                ur.onerror = function(e) { reject(e); };
-                ur.readAsText(file, 'utf-8');
-            } else {
-                resolve(text);
+async function readFileAsText(file, progressHandle) {
+    if (!file || typeof file.stream !== 'function') {
+        throw new Error('Браузер не поддерживает потоковое чтение файлов');
+    }
+
+    var totalBytes = file.size || 0;
+    var loadedBytes = 0;
+    var aborted = false;
+    var activeReader = null;
+
+    if (progressHandle && typeof progressHandle.setOnAbort === 'function') {
+        progressHandle.setOnAbort(function() {
+            aborted = true;
+            if (activeReader) {
+                try { activeReader.cancel(); } catch (e) {}
             }
-        };
-        reader.onerror = function(e) { reject(e); };
-        reader.readAsText(file, 'windows-1251');
-    });
+        });
+    }
+
+    // Пробуем потоково декодировать как UTF-8 (fatal: true мгновенно поймает Windows-1251 на первых же байтах)
+    async function streamDecode(encoding, isFatal) {
+        loadedBytes = 0;
+        var decoder = new TextDecoder(encoding, { fatal: isFatal });
+        var reader = file.stream().getReader();
+        activeReader = reader;
+        var chunks = [];
+        var lastUiTick = performance.now();
+
+        try {
+            while (true) {
+                if (aborted || (progressHandle && progressHandle.cancelled)) {
+                    try { await reader.cancel(); } catch (e) {}
+                    var cancelErr = new Error('CANCELLED_BY_USER');
+                    cancelErr.isUserCancel = true;
+                    throw cancelErr;
+                }
+
+                var step = await reader.read();
+                if (step.done) break;
+
+                loadedBytes += step.value.byteLength;
+                chunks.push(decoder.decode(step.value, { stream: true }));
+
+                var now = performance.now();
+                if (progressHandle && typeof progressHandle.setByteProgress === 'function' && (now - lastUiTick >= 35)) {
+                    lastUiTick = now;
+                    progressHandle.setByteProgress(loadedBytes, totalBytes);
+                    await new Promise(function(r) { setTimeout(r, 0); });
+                }
+            }
+            chunks.push(decoder.decode());
+            if (progressHandle && typeof progressHandle.setByteProgress === 'function') {
+                progressHandle.setByteProgress(totalBytes, totalBytes);
+            }
+            return chunks.join('');
+        } finally {
+            activeReader = null;
+        }
+    }
+
+    try {
+        return await streamDecode('utf-8', true);
+    } catch (err) {
+        if (err && err.isUserCancel) throw err;
+        // Если встретились не-UTF8 байты (кириллица в Windows-1251) — перечитываем потоком в windows-1251
+        return await streamDecode('windows-1251', false);
+    }
 }
 
 function parseCSV(text) {
@@ -2899,11 +3191,31 @@ function saveTabToDB(tab, newGzipBlob) {
         var txWrite = db.transaction("saved_tabs", "readwrite");
         var putReq = txWrite.objectStore("saved_tabs").put(recordToSave);
         putReq.onsuccess = function() {
+            tab._isPersistedInDB = true;
             if (gzipToStore && tab._pendingGzipBlob === gzipToStore) {
                 delete tab._pendingGzipBlob;
             }
+            if (tab.id !== activeTabId) {
+                unloadInactiveTabsFromMemory(activeTabId);
+            }
         };
     };
+}
+
+function unloadInactiveTabsFromMemory(keepTabId) {
+    if (!db || !Array.isArray(tabs)) return;
+    for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        if (!t || t.id === keepTabId) continue;
+        // Выгружаем из RAM только те вкладки, которые уже сохранены в IndexedDB и не ждут фоновой архивации
+        if (t._loaded && t._isPersistedInDB && !t._pendingGzipBlob) {
+            t.globalRows = null;
+            t.currentFilteredRows = null;
+            t.rawLines = null;
+            t._pivotTotalCounts = null;
+            t._loaded = false;
+        }
+    }
 }
 
 function deleteTabFromDB(tabId) {
@@ -3003,7 +3315,7 @@ if (addTabBtn) {
     });
 }
 
-function handleNewFileSelection(file) {
+async function handleNewFileSelection(file) {
     var name = file.name;
     if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
         alert("Формат Excel (.xlsx) временно недоступен.");
@@ -3012,18 +3324,30 @@ function handleNewFileSelection(file) {
     var headerStats = document.getElementById('headerStats');
     if (headerStats) headerStats.innerHTML = '<span class="loading-text">⏳ Чтение файла...</span>';
 
-    readFileAsText(file).then(function(text) {
-        processCSVData(text, name);
-    }).catch(function(err) {
+    var isLargeFile = file.size >= 1572864;
+    var pTask = ProgressRunner.start('Чтение файла «' + name + '»...', 0, isLargeFile);
+    try {
+        await pTask.step(0, true);
+        var text = await readFileAsText(file, pTask);
+        pTask.setTitle('Разбор строк таблицы...');
+        await pTask.step(0, true);
+        await processCSVData(text, name, pTask);
+    } catch (err) {
+        if (err && err.isUserCancel) {
+            if (headerStats) headerStats.textContent = '';
+            return;
+        }
         console.error("Ошибка чтения файла:", err);
         alert("Не удалось прочитать файл.");
-    });
+    } finally {
+        ProgressRunner.finish();
+    }
 }
 
 // ==========================================================================
 // ПРОЦЕСС ОТКРЫТИЯ ФАЙЛА И СОЗДАНИЕ ВКЛАДОК
 // ==========================================================================
-function processCSVData(text, fileName) {
+async function processCSVData(text, fileName, progressHandle) {
     var wrapper = document.querySelector('.table-wrapper');
     if (wrapper) wrapper.style.display = 'none';
     
@@ -3170,18 +3494,27 @@ function processCSVData(text, fileName) {
     }
 
     toggleColumnsBtn.removeAttribute('data-pending-filename');
-    createNewTab(fileName, allHeaders, lines, delimiter, null);
+    await createNewTab(fileName, allHeaders, lines, delimiter, null, progressHandle);
 }
 
-function createNewTab(fileName, headers, lines, delimiter, chosenIndices) {
-    var tabId = "tab_" + Date.now();
-    var cleanRows = [];
-    
-    lines.forEach(function(line) {
-        var res = parseCSVLine(line, delimiter);
-        var cells = chosenIndices ? chosenIndices.map(function(idx) { return res[idx] !== undefined ? res[idx] : ""; }) : res;
-        if (cells.length > 0 && cells.some(function(c) { return c !== ""; })) cleanRows.push(cells);
-    });
+async function createNewTab(fileName, headers, lines, delimiter, chosenIndices, progressHandle) {
+    var ownTask = progressHandle || ProgressRunner.start('Загрузка таблицы «' + fileName + '»...', lines.length);
+    ownTask.setTitle('Обработка строк таблицы...');
+    ownTask.setTotal(lines.length);
+
+    try {
+        var tabId = "tab_" + Date.now();
+        var cleanRows = [];
+        
+        for (var i = 0; i < lines.length; i++) {
+            if (i % 2500 === 0) {
+                await ownTask.step(i, false);
+            }
+            var res = parseCSVLine(lines[i], delimiter);
+            var cells = chosenIndices ? chosenIndices.map(function(idx) { return res[idx] !== undefined ? res[idx] : ""; }) : res;
+            if (cells.length > 0 && cells.some(function(c) { return c !== ""; })) cleanRows.push(cells);
+        }
+        await ownTask.step(lines.length, true);
 
     var dedup = deduplicateRows(cleanRows);
     cleanRows = dedup.rows;
@@ -3231,16 +3564,25 @@ function createNewTab(fileName, headers, lines, delimiter, chosenIndices) {
         showToast('Убрано полных дубликатов: ' + dedup.removedCount);
     }
 
-    compressLinesToGzip(linesCopy).then(function(gzBlob) {
-        linesCopy.length = 0;
-        if (gzBlob) {
-            newTab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
-            renderTabsUI();
-            saveTabToDB(newTab, gzBlob);
-        } else {
-            saveTabToDB(newTab);
+        compressLinesToGzip(linesCopy).then(function(gzBlob) {
+            linesCopy.length = 0;
+            if (gzBlob) {
+                newTab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
+                renderTabsUI();
+                saveTabToDB(newTab, gzBlob);
+            } else {
+                saveTabToDB(newTab);
+            }
+        });
+    } catch (err) {
+        if (err && err.isUserCancel) {
+            rawCSVLines = [];
+            return;
         }
-    });
+        throw err;
+    } finally {
+        if (!progressHandle) ProgressRunner.finish();
+    }
 }
 
 // ==========================================================================
@@ -3260,25 +3602,64 @@ function activateTab(tabId) {
     if (gSearchEl) gSearchEl.value = currentTab.globalSearchQuery || '';
 
     if (!currentTab._loaded) {
+        var pTask = ProgressRunner.start('Загрузка вкладки «' + currentTab.name + '»...', currentTab.rowCount || 0);
         var tx = db.transaction("saved_tabs", "readonly");
         var store = tx.objectStore("saved_tabs");
         var req = store.get(tabId);
-        req.onsuccess = function(e) {
-            var fullTabData = e.target.result;
-            if (fullTabData) {
-                currentTab.globalRows = fullTabData.globalRows || [];
-                currentTab.rawLines = fullTabData.rawLines || [];
-                currentTab.currentFilteredRows = currentTab.globalRows.concat();
-                currentTab._loaded = true;
-            } else {
-                currentTab.globalRows = [];
-                currentTab.rawLines = [];
-                currentTab.currentFilteredRows = [];
-                currentTab._loaded = true;
+        req.onsuccess = async function(e) {
+            try {
+                var fullTabData = e.target.result;
+                if (fullTabData && fullTabData.rawGzipBlob) {
+                    var rawLines = await decompressGzipToLines(fullTabData.rawGzipBlob);
+                    var delim = currentTab.delimiter || ';';
+                    var visHeaders = currentTab.tableHeaders || [];
+                    var origHeaders = (Array.isArray(currentTab.originalHeaders) && currentTab.originalHeaders.length > 0)
+                        ? currentTab.originalHeaders
+                        : visHeaders;
+                    var colMap = visHeaders.map(function(h) { return origHeaders.indexOf(h); });
+                    var restoredRows = [];
+
+                    pTask.setTotal(rawLines.length);
+                    for (var i = 0; i < rawLines.length; i++) {
+                        if (i % 3000 === 0) await pTask.step(i, false);
+                        var parsed = parseCSVLine(rawLines[i], delim);
+                        var cells = colMap.map(function(idx) {
+                            return (idx >= 0 && parsed[idx] !== undefined) ? parsed[idx] : '';
+                        });
+                        if (cells.length > 0 && cells.some(function(c) { return c !== ''; })) {
+                            restoredRows.push(cells);
+                        }
+                    }
+                    rawLines.length = 0;
+                    currentTab.globalRows = deduplicateRows(restoredRows).rows;
+                    currentTab.rawLines = [];
+                    currentTab.currentFilteredRows = currentTab.globalRows.concat();
+                    currentTab._isPersistedInDB = true;
+                    currentTab._loaded = true;
+                } else if (fullTabData && Array.isArray(fullTabData.globalRows) && fullTabData.globalRows.length > 0) {
+                    currentTab.globalRows = fullTabData.globalRows;
+                    currentTab.rawLines = [];
+                    currentTab.currentFilteredRows = currentTab.globalRows.concat();
+                    currentTab._isPersistedInDB = true;
+                    currentTab._loaded = true;
+                } else {
+                    currentTab.globalRows = [];
+                    currentTab.rawLines = [];
+                    currentTab.currentFilteredRows = [];
+                    currentTab._loaded = true;
+                }
+                unloadInactiveTabsFromMemory(tabId);
+                finishTabActivation(currentTab);
+            } catch (err) {
+                if (!err || !err.isUserCancel) {
+                    showToast('Ошибка распаковки вкладки');
+                }
+            } finally {
+                ProgressRunner.finish();
             }
-            finishTabActivation(currentTab);
         };
         req.onerror = function() {
+            ProgressRunner.finish();
             showToast('Не удалось загрузить данные вкладки');
             currentTab.globalRows = [];
             currentTab.rawLines = [];
@@ -3288,6 +3669,7 @@ function activateTab(tabId) {
         };
         return;
     }
+    unloadInactiveTabsFromMemory(tabId);
     finishTabActivation(currentTab);
 }
 
@@ -3513,10 +3895,16 @@ function renameTabById(tabId) {
     };
 }
 
-function handleSmartDroppedFile(file) {
-    readFileAsText(file).then(function(text) {
+async function handleSmartDroppedFile(file) {
+    var isLargeFile = file.size >= 1572864;
+    var pTask = ProgressRunner.start('Чтение файла «' + file.name + '»...', 0, isLargeFile);
+    try {
+        await pTask.step(0, true);
+        var text = await readFileAsText(file, pTask);
+        pTask.setTitle('Анализ структуры файла...');
+        await pTask.step(0, true);
         if (!Array.isArray(tabs) || tabs.length === 0) {
-            processCSVData(text, file.name);
+            await processCSVData(text, file.name, pTask);
             return;
         }
 
@@ -3596,9 +3984,12 @@ function handleSmartDroppedFile(file) {
                 }
             }
         });
-    }).catch(function() {
+    } catch (err) {
+        if (err && err.isUserCancel) return;
         showToast('Не удалось прочитать перетащенный файл');
-    });
+    } finally {
+        ProgressRunner.finish();
+    }
 }
 
 function showSmartDropModal(opts) {
@@ -10231,15 +10622,29 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     if (rv2SmartSelectFileBtn) rv2SmartSelectFileBtn.addEventListener('click', openRv2FileDialog);
     if (rv2ChangeFileBtn) rv2ChangeFileBtn.addEventListener('click', openRv2FileDialog);
 
+    async function loadRv2FileWithProgress(file) {
+        if (!file) return;
+        var isLargeFile = file.size >= 1572864;
+        var pTask = ProgressRunner.start('Чтение файла «' + file.name + '»...', 0, isLargeFile);
+        try {
+            await pTask.step(0, true);
+            var text = await readFileAsText(file, pTask);
+            pTask.setTitle('Разбор и анализ таблицы...');
+            await pTask.step(0, true);
+            loadSourceIntoRv2(file.name, text);
+        } catch (err) {
+            if (err && err.isUserCancel) return;
+            showToast('Не удалось прочитать файл');
+        } finally {
+            ProgressRunner.finish();
+        }
+    }
+
     if (rv2FileInput) {
         rv2FileInput.addEventListener('change', function() {
             var file = this.files && this.files[0];
             if (!file) return;
-            readFileAsText(file).then(function(text) {
-                loadSourceIntoRv2(file.name, text);
-            }).catch(function() {
-                showToast('Не удалось прочитать файл');
-            });
+            loadRv2FileWithProgress(file);
         });
     }
 
@@ -10265,11 +10670,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             zoneEl.classList.remove('dragover');
             var files = e.dataTransfer && e.dataTransfer.files;
             if (files && files[0]) {
-                readFileAsText(files[0]).then(function(text) {
-                    loadSourceIntoRv2(files[0].name, text);
-                }).catch(function() {
-                    showToast('Не удалось прочитать файл');
-                });
+                loadRv2FileWithProgress(files[0]);
             }
         });
     }
@@ -10413,7 +10814,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         return mappings;
     }
 
-    function executeRv2SmartMerge(tab, src, smartCfg, collectDiffRows) {
+        async function executeRv2SmartMerge(tab, src, smartCfg, collectDiffRows, progressHandle) {
         var keyOldIndices = smartCfg.keyOldIndices.slice();
         var activeMappings = smartCfg.mappings.filter(function(m) {
             return m.newIdx !== -1 && (m.checked || keyOldIndices.indexOf(m.oldIdx) !== -1);
@@ -10427,10 +10828,34 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             keyPairs.push({ oldIdx: kOld, newIdx: mapItem.newIdx });
         }
 
-        var newByKey = new Map();
+        // Проверяем, эквивалентна ли старая строка новой по проверяемым столбцам (независимо от сортировки)
+        function isSmartRowEquivalent(oRow, srcRow) {
+            for (var c = 0; c < activeMappings.length; c++) {
+                var mp = activeMappings[c];
+                if (keyOldIndices.indexOf(mp.oldIdx) !== -1) continue;
+                var oldVal = cleanRv2CellText(oRow[mp.oldIdx]);
+                var newVal = cleanRv2CellText(srcRow[mp.newIdx]);
+                if (smartCfg.updateMode === 'fill_empty') {
+                    if (oldVal === '' && newVal !== '') return false;
+                } else {
+                    if (newVal !== '' && !areRv2ValuesEquivalent(oldVal, newVal)) return false;
+                }
+            }
+            return true;
+        }
+
+        var totalSteps = src.rows.length + (tab.globalRows.length * 2);
+        var doneSteps = 0;
+        if (progressHandle) progressHandle.setTotal(totalSteps);
+
+        // 1. Индексируем все строки нового источника по составному ключу (для сопоставления независимо от сортировки)
+        var newBucketsByKey = new Map();
         var usedNewRows = new Uint8Array(src.rows.length);
 
         for (var r = 0; r < src.rows.length; r++) {
+            if (progressHandle && (r % 2500 === 0)) {
+                await progressHandle.step(doneSteps + r, false);
+            }
             var nRow = src.rows[r];
             var kParts = new Array(keyPairs.length);
             var hasAnyKeyVal = false;
@@ -10441,19 +10866,23 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             }
             if (!hasAnyKeyVal) continue;
             var compKey = kParts.join('\x1F');
-            if (!newByKey.has(compKey)) {
-                newByKey.set(compKey, [r]);
-            } else if (smartCfg.linkMode === 'all') {
-                newByKey.get(compKey).push(r);
+            if (!newBucketsByKey.has(compKey)) {
+                newBucketsByKey.set(compKey, [r]);
+            } else {
+                newBucketsByKey.get(compKey).push(r);
             }
         }
+        doneSteps += src.rows.length;
 
-        var oldHeaders = tab.tableHeaders || [];
-        var mergedRows = [];
-        var diffRows = collectDiffRows ? [] : null;
-        var cntNew = 0, cntUpd = 0, cntDel = 0, cntSame = 0;
+        // 2. Готовим ключи старых строк и СНАЧАЛА гасим все точные совпадения внутри каждого ключа
+        var oldRowKeys = new Array(tab.globalRows.length);
+        var exactNewIdxForOldRow = new Int32Array(tab.globalRows.length);
+        exactNewIdxForOldRow.fill(-1);
 
         for (var i = 0; i < tab.globalRows.length; i++) {
+            if (progressHandle && (i % 2000 === 0)) {
+                await progressHandle.step(doneSteps + i, false);
+            }
             var oRow = tab.globalRows[i];
             var oParts = new Array(keyPairs.length);
             var oHasKey = false;
@@ -10463,28 +10892,69 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 oParts[kp] = okv;
             }
             var oCompKey = oHasKey ? oParts.join('\x1F') : '';
-            var matchedNewIndices = (oCompKey !== '' && newByKey.has(oCompKey)) ? newByKey.get(oCompKey) : null;
+            oldRowKeys[i] = oCompKey;
 
-            if (matchedNewIndices && matchedNewIndices.length > 0) {
-                for (var m = 0; m < matchedNewIndices.length; m++) {
-                    var nRowIdx = matchedNewIndices[m];
+            if (oCompKey !== '' && newBucketsByKey.has(oCompKey)) {
+                var bucket = newBucketsByKey.get(oCompKey);
+                for (var b = 0; b < bucket.length; b++) {
+                    var candNewIdx = bucket[b];
+                    if (isSmartRowEquivalent(oRow, src.rows[candNewIdx])) {
+                        exactNewIdxForOldRow[i] = candNewIdx;
+                        usedNewRows[candNewIdx] = 1;
+                        bucket.splice(b, 1);
+                        if (bucket.length === 0) newBucketsByKey.delete(oCompKey);
+                        break;
+                    }
+                }
+            }
+        }
+        doneSteps += tab.globalRows.length;
+
+        // 3. Основной проход: точные совпадения идут без изменений, оставшиеся сравниваются как Корр. / Удал.
+        var oldHeaders = tab.tableHeaders || [];
+        var mergedRows = [];
+        var diffRows = collectDiffRows ? [] : null;
+        var cntNew = 0, cntUpd = 0, cntDel = 0, cntSame = 0;
+
+        for (var i2 = 0; i2 < tab.globalRows.length; i2++) {
+            if (progressHandle && (i2 % 2000 === 0)) {
+                await progressHandle.step(doneSteps + i2, false);
+            }
+            var oRow2 = tab.globalRows[i2];
+            var oKey2 = oldRowKeys[i2];
+
+            // Уже найдено 100% эквивалентное совпадение в первом проходе
+            if (exactNewIdxForOldRow[i2] !== -1) {
+                mergedRows.push(oRow2.slice());
+                cntSame++;
+                continue;
+            }
+
+            var remBucket = (oKey2 !== '' && newBucketsByKey.has(oKey2)) ? newBucketsByKey.get(oKey2) : null;
+            if (remBucket && remBucket.length > 0) {
+                var takeCount = (smartCfg.linkMode === 'all') ? remBucket.length : 1;
+                var takenIndices = remBucket.splice(0, takeCount);
+                if (remBucket.length === 0) newBucketsByKey.delete(oKey2);
+
+                for (var m = 0; m < takenIndices.length; m++) {
+                    var nRowIdx = takenIndices[m];
                     usedNewRows[nRowIdx] = 1;
                     var srcRow = src.rows[nRowIdx];
 
                     if (smartCfg.updateMode === 'none') {
-                        mergedRows.push(oRow.slice());
+                        mergedRows.push(oRow2.slice());
                         cntSame++;
                         continue;
                     }
 
-                    var nextRow = oRow.slice();
-                    var diffRow = collectDiffRows ? ['Корр.'].concat(oRow.slice()) : null;
+                    var nextRow = oRow2.slice();
+                    var diffRow = collectDiffRows ? ['Корр.'].concat(oRow2.slice()) : null;
                     var rowChanged = false;
 
                     for (var c = 0; c < activeMappings.length; c++) {
                         var mp = activeMappings[c];
                         if (keyOldIndices.indexOf(mp.oldIdx) !== -1) continue;
-                        var oldVal = cleanRv2CellText(oRow[mp.oldIdx]);
+                        var oldVal = cleanRv2CellText(oRow2[mp.oldIdx]);
                         var newVal = cleanRv2CellText(srcRow[mp.newIdx]);
 
                         if (smartCfg.updateMode === 'fill_empty') {
@@ -10511,16 +10981,18 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                     }
                 }
             } else {
-                if (smartCfg.deleteMissing) {
+                // В режиме ВПР лишние дубли ключа в старой таблице не удаляем, если ключ есть в новом файле
+                if (smartCfg.deleteMissing && !(smartCfg.linkMode === 'first' && oKey2 !== '' && newBucketsByKey.has(oKey2))) {
                     cntDel++;
-                    if (diffRows) diffRows.push(['Удал.'].concat(oRow.slice()));
+                    if (diffRows) diffRows.push(['Удал.'].concat(oRow2.slice()));
                 } else {
-                    mergedRows.push(oRow.slice());
+                    mergedRows.push(oRow2.slice());
                     cntSame++;
                 }
             }
         }
 
+        // 4. Добавляем действительно новые строки (чей ключ вообще не встречался в старой таблице, либо все вхождения не были использованы)
         if (smartCfg.addNew) {
             for (var j = 0; j < src.rows.length; j++) {
                 if (usedNewRows[j]) continue;
@@ -10536,7 +11008,9 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             }
         }
 
-                return {
+        if (progressHandle) await progressHandle.step(totalSteps, true);
+
+        return {
             headers: oldHeaders.slice(),
             rows: mergedRows,
             diffHeaders: ['ИЗМ'].concat(oldHeaders),
@@ -10545,7 +11019,8 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         };
     }
 
-    function renderRv2SmartWorkspace(reinitConfig) {
+
+    async function renderRv2SmartWorkspace(reinitConfig) {
         var src = rv2State.source;
         var tab = rv2State.targetTab;
         if (!src || !tab || !rv2SmartWorkspace) return;
@@ -10687,7 +11162,24 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         });
         colsHtml += '</div></div>';
 
-        var previewMerge = cfg.keyOldIndices.length > 0 ? executeRv2SmartMerge(tab, src, cfg, false) : null;
+        var previewMerge = null;
+        if (cfg.keyOldIndices.length > 0) {
+            var pTask = ProgressRunner.start('Расчёт слияния по ключу...', 0);
+            try {
+                previewMerge = await executeRv2SmartMerge(tab, src, cfg, false, pTask);
+            } catch (e) {
+                if (e && e.isUserCancel) {
+                    if (rv2StatusText) {
+                        rv2StatusText.style.display = 'block';
+                        rv2StatusText.textContent = 'Расчёт отменён пользователем';
+                    }
+                    return;
+                }
+                throw e;
+            } finally {
+                ProgressRunner.finish();
+            }
+        }
         var st = previewMerge ? previewMerge.stats : { added: 0, updated: 0, deleted: 0, unchanged: tab.globalRows.length };
         var totalChanges = st.added + st.updated + st.deleted;
 
@@ -10879,14 +11371,23 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
     var rv2OpenDiffTabBtn = document.getElementById('rv2OpenDiffTabBtn');
     if (rv2OpenDiffTabBtn) {
-        rv2OpenDiffTabBtn.addEventListener('click', function() {
+        rv2OpenDiffTabBtn.addEventListener('click', async function() {
             var src = rv2State.source;
             var tab = rv2State.targetTab;
             if (!src || !tab) return;
 
             if (rv2State.activeMode === 'smart') {
                 if (!rv2State.smart || rv2State.smart.keyOldIndices.length === 0) return;
-                var smartRes = executeRv2SmartMerge(tab, src, rv2State.smart, true);
+                var pTask = ProgressRunner.start('Формирование вкладки ИЗМ...', 0);
+                var smartRes = null;
+                try {
+                    smartRes = await executeRv2SmartMerge(tab, src, rv2State.smart, true, pTask);
+                } catch (e) {
+                    if (e && e.isUserCancel) return;
+                    throw e;
+                } finally {
+                    ProgressRunner.finish();
+                }
                 if (!smartRes) return;
                 openRv2DiffTabFromDataset(tab, smartRes.diffHeaders, smartRes.diffRows, smartRes.stats);
                 return;
@@ -10916,7 +11417,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     }
 
     if (rv2ApplyBtn) {
-        rv2ApplyBtn.addEventListener('click', function() {
+        rv2ApplyBtn.addEventListener('click', async function() {
             var src = rv2State.source;
             var tab = rv2State.targetTab;
             if (!src || !tab || rv2ApplyBtn.disabled) return;
@@ -10933,7 +11434,16 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 commitRefreshedDataToTab(tab, linesCopy, delim, headersCopy, hasAddedCols, keepMissing);
             } else if (rv2State.activeMode === 'smart') {
                 if (!rv2State.smart || rv2State.smart.keyOldIndices.length === 0) return;
-                var mergeOut = executeRv2SmartMerge(tab, src, rv2State.smart, false);
+                var pTask = ProgressRunner.start('Применение слияния по ключу...', 0);
+                var mergeOut = null;
+                try {
+                    mergeOut = await executeRv2SmartMerge(tab, src, rv2State.smart, false, pTask);
+                } catch (e) {
+                    if (e && e.isUserCancel) return;
+                    throw e;
+                } finally {
+                    ProgressRunner.finish();
+                }
                 if (!mergeOut) return;
 
                 var delimSmart = tab.delimiter || ';';
