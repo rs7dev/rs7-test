@@ -2488,6 +2488,28 @@
       white-space: nowrap;
     }
 
+        /* Подсветка-вспышка при добавлении или обновлении строки */
+    @keyframes manualRowFlash {
+      0%   { background-color: color-mix(in srgb, var(--accent-color, var(--btn-primary-bg, #228be6)) 34%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--accent-color, var(--btn-primary-bg, #228be6)); }
+      45%  { background-color: color-mix(in srgb, var(--accent-color, var(--btn-primary-bg, #228be6)) 20%, transparent) !important; }
+      100% { background-color: transparent; box-shadow: none; }
+    }
+    tr.row-flash-highlight td {
+      animation: manualRowFlash 1.8s ease-out forwards !important;
+    }
+
+    @keyframes manualCellFlash {
+      0%   { background-color: color-mix(in srgb, var(--accent-color, var(--btn-primary-bg, #228be6)) 44%, transparent) !important; box-shadow: inset 0 0 0 2px var(--accent-color, var(--btn-primary-bg, #228be6)); }
+      45%  { background-color: color-mix(in srgb, var(--accent-color, var(--btn-primary-bg, #228be6)) 24%, transparent) !important; }
+      100% { background-color: transparent; box-shadow: none; }
+    }
+    td.cell-flash-highlight {
+      animation: manualCellFlash 2s ease-out forwards !important;
+    }
+
+
+
+
   </style>
 
 
@@ -2596,11 +2618,17 @@
                  💾 Сохранить результат
             </button>
 
-            <button id="recipesBtn" class="side-btn" style="width: 100%; margin-bottom: 10px; display: flex; align-items: center; gap: 5px;">
-                📜 Рецепты
-            </button>
-        </div>
-        <div class="resizer" id="leftResizer"></div>
+            <div style="border-top: 1px solid var(--panel-border); margin: 8px 0 12px 0; padding-top: 12px;">
+                <div style="font-weight: 700; color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin-bottom: 10px;">Редактирование</div>
+                
+                <button id="addRowManualBtn" class="side-btn" disabled style="width: 100%; margin-bottom: 8px; display: flex; align-items: center; justify-content: flex-start; gap: 8px;" title="Добавить новую строку вручную">
+                    ➕ Добавить строку
+                </button>
+                
+                <button id="deleteSelectedRowsBtn" class="side-btn" disabled style="width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 8px;" title="Удалить выделенные чекбоксами строки">
+                    🗑️ Удалить (<span id="deleteSelectedRowsCount">0</span>)
+                </button>
+            </div>
     </aside>
 
     <!-- ЦЕНТРАЛЬНАЯ ЧАСТЬ -->
@@ -4439,6 +4467,10 @@ function finishTabActivation(currentTab) {
     var infoBtnEl = document.getElementById('infoBtn');
     if (infoBtnEl) infoBtnEl.disabled = false;
 
+    var addRowBtn = document.getElementById('addRowManualBtn');
+    if (addRowBtn) addRowBtn.disabled = !!(currentTab.tableHeaders[0] === 'ИЗМ');
+    if (typeof window.syncDeleteSelectedBtnUI === 'function') window.syncDeleteSelectedBtnUI();
+
     var dlBtn = document.getElementById('downloadCsvBtn');
     if (dlBtn) dlBtn.disabled = false;
     var copyAllBtn = document.getElementById('copyAllTsvBtn');
@@ -4544,6 +4576,10 @@ function closeTab(tabId, e) {
         document.getElementById('toggleFiltersBtn').disabled = true; 
         document.getElementById('clearFiltersBtn').disabled = true;
         document.getElementById('toggleColumnsBtn').disabled = true;
+        var addRowBtnOff = document.getElementById('addRowManualBtn');
+        if (addRowBtnOff) addRowBtnOff.disabled = true;
+        var delSelBtnOff = document.getElementById('deleteSelectedRowsBtn');
+        if (delSelBtnOff) delSelBtnOff.style.display = 'none';
         var dlBtn = document.getElementById('downloadCsvBtn');
         if (dlBtn) dlBtn.disabled = true;
         var copyAllBtn = document.getElementById('copyAllTsvBtn');
@@ -6478,6 +6514,7 @@ function renderTableData() {
         }
         selectAllFlatChk.checked = (filtered.length > 0 && selCount === filtered.length);
         selectAllFlatChk.indeterminate = (selCount > 0 && selCount < filtered.length);
+        if (typeof window.syncDeleteSelectedBtnUI === 'function') window.syncDeleteSelectedBtnUI();
     }
 
     if (selectAllFlatChk) {
@@ -6527,6 +6564,35 @@ function renderTableData() {
                 openFloatingRowInspector(currentTab.tableHeaders, cells, rowNum, currentTab.name);
             }
         });
+
+        tr.addEventListener('dblclick', function(e) {
+            if (e.target && (e.target.closest('button') || e.target.closest('input'))) return;
+            if (isDiffTab) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            var clickedColIdx = 0;
+            var clickedTd = e.target ? e.target.closest('td') : null;
+            if (clickedTd && clickedTd.parentElement === tr) {
+                var allTds = Array.from(tr.querySelectorAll('td'));
+                var tdPos = allTds.indexOf(clickedTd);
+                var colOffset = allTds.length - (currentTab.tableHeaders ? currentTab.tableHeaders.length : 0);
+                if (tdPos >= colOffset) {
+                    clickedColIdx = tdPos - Math.max(0, colOffset);
+                }
+            }
+
+            if (typeof window.openRowEditorModal === 'function') {
+                window.openRowEditorModal({
+                    mode: 'edit',
+                    tab: currentTab,
+                    rowRef: cells,
+                    rowNumber: rowNum,
+                    focusColIdx: clickedColIdx
+                });
+            }
+        });
+
 
         // Левая ячейка с чекбоксом строки
         var chkTd = document.createElement('td');
@@ -6954,6 +7020,7 @@ function renderPivotTable(rows, headers, activePivots) {
             var rChk = rowTrs[r].querySelector('.leaf-chk');
             if (rChk) rChk.checked = selectedSet.has(rChk._rowIdx);
         }
+        if (typeof window.syncDeleteSelectedBtnUI === 'function') window.syncDeleteSelectedBtnUI();
     }
 
     function syncExpandedToTab() {
@@ -8490,6 +8557,22 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 });
             });
             footer.appendChild(toggleEmpBtn);
+        }
+
+        var activeTabForEdit = getActiveTab();
+        if (activeTabForEdit && activeTabForEdit.tableHeaders[0] !== 'ИЗМ' && activeTabForEdit.globalRows.indexOf(rowCells) !== -1) {
+            var editRowBtn = document.createElement('button');
+            editRowBtn.type = 'button';
+            editRowBtn.className = 'fi-btn';
+            editRowBtn.textContent = '✏️ Изменить';
+            editRowBtn.title = 'Редактировать поля/ключ этой строки или удалить её';
+            editRowBtn.addEventListener('click', function() {
+                closeInspector();
+                if (typeof window.openRowEditorModal === 'function') {
+                    window.openRowEditorModal({ mode: 'edit', tab: activeTabForEdit, rowRef: rowCells, rowNumber: rowNumber });
+                }
+            });
+            footer.appendChild(editRowBtn);
         }
 
         var footerCloseBtn = document.createElement('button');
@@ -12586,7 +12669,572 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         });
     };
 
+        function flashTopTableRow() {
+        setTimeout(function() {
+            var tbody = document.getElementById('tableBody') || document.querySelector('table tbody');
+            if (!tbody) return;
+            var firstTr = tbody.querySelector('tr');
+            if (firstTr) {
+                firstTr.classList.remove('row-flash-highlight');
+                void firstTr.offsetWidth;
+                firstTr.classList.add('row-flash-highlight');
+            }
+        }, 30);
+    }
+
+    async function persistManualRowChangesToTab(tab, opts) {
+        if (!tab) return;
+        opts = opts || {};
+        tab.rowCount = tab.globalRows.length;
+        tab.colWidths = null;
+        tab._lastWidthCacheKey = null;
+
+        if (opts.resetToFirstPage) {
+            tab.currentPage = 1;
+            var wrap = document.querySelector('.table-wrapper');
+            if (wrap) wrap.scrollTop = 0;
+        }
+
+        if (typeof runCombinedSearch === 'function') {
+            runCombinedSearch();
+        }
+
+        if (opts.addedRowRef && Array.isArray(tab.currentFilteredRows)) {
+            if (tab.currentFilteredRows[0] !== opts.addedRowRef) {
+                var existPos = tab.currentFilteredRows.indexOf(opts.addedRowRef);
+                if (existPos !== -1) tab.currentFilteredRows.splice(existPos, 1);
+                tab.currentFilteredRows.unshift(opts.addedRowRef);
+            }
+            if (typeof renderTableData === 'function') renderTableData();
+        }
+
+        if (opts.flashTopRow) {
+            flashTopTableRow();
+        }
+        if (opts.editedRowRef && Array.isArray(opts.changedCols) && opts.changedCols.length > 0) {
+            setTimeout(function() {
+                var tbody = document.getElementById('tableBody') || document.querySelector('table tbody');
+                if (!tbody || !Array.isArray(tab.currentFilteredRows)) return;
+                var startIdx = ((tab.currentPage || 1) - 1) * (tab.pageSize || 50);
+                var pagePos = tab.currentFilteredRows.indexOf(opts.editedRowRef) - startIdx;
+                var trs = tbody.querySelectorAll('tr');
+                var targetTr = (pagePos >= 0 && pagePos < trs.length) ? trs[pagePos] : null;
+                if (!targetTr) return;
+                var tds = targetTr.querySelectorAll('td');
+                var colOffset = tds.length - (tab.tableHeaders ? tab.tableHeaders.length : 0);
+                opts.changedCols.forEach(function(colIdx) {
+                    var td = tds[colIdx + Math.max(0, colOffset)];
+                    if (td) {
+                        td.classList.remove('cell-flash-highlight');
+                        void td.offsetWidth;
+                        td.classList.add('cell-flash-highlight');
+                    }
+                });
+            }, 35);
+        }
+        if (typeof window.syncDeleteSelectedBtnUI === 'function') {
+            window.syncDeleteSelectedBtnUI();
+        }
+
+        var delim = tab.delimiter || ';';
+        function escCsv(val) {
+            var s = String(val === undefined || val === null ? '' : val);
+            return (s.indexOf(delim) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+
+        var visHeaders = tab.tableHeaders || [];
+        var origHeaders = (Array.isArray(tab.originalHeaders) && tab.originalHeaders.length > 0) ? tab.originalHeaders : visHeaders;
+        var visToOrigIdx = visHeaders.map(function(h) { return origHeaders.indexOf(h); });
+
+        var fullLines = tab.globalRows.map(function(row) {
+            var fullCells = new Array(origHeaders.length).fill('');
+            for (var c = 0; c < visHeaders.length; c++) {
+                var oIdx = visToOrigIdx[c];
+                if (oIdx >= 0) fullCells[oIdx] = row[c] !== undefined ? row[c] : '';
+            }
+            return fullCells.map(escCsv).join(delim);
+        });
+
+        var gzBlob = await compressLinesToGzip(fullLines);
+        fullLines.length = 0;
+        if (gzBlob) {
+            tab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
+            renderTabsUI();
+            saveTabToDB(tab, gzBlob);
+        } else {
+            saveTabToDB(tab);
+        }
+        if (typeof window.updateGlobalHeaderStats === 'function') window.updateGlobalHeaderStats();
+    }
+
+
+        // ==========================================================================
+        window.syncDeleteSelectedBtnUI = function() {
+        var btn = document.getElementById('deleteSelectedRowsBtn');
+        var cntEl = document.getElementById('deleteSelectedRowsCount');
+        var tab = getActiveTab();
+        if (!btn || !cntEl) return;
+        var count = (tab && tab.selectedRowIndices instanceof Set) ? tab.selectedRowIndices.size : 0;
+        var canDelete = (count > 0 && tab && tab.tableHeaders[0] !== 'ИЗМ');
+        cntEl.textContent = count;
+        btn.disabled = !canDelete;
+        btn.style.borderColor = canDelete ? '#e03131' : '';
+        btn.style.color = canDelete ? '#e03131' : '';
+    };
+
+    // ==========================================================================
+    // МОДУЛЬ РУЧНОГО УПРАВЛЕНИЯ СТРОКАМИ (КНОПКИ ЛЕВОЙ ПАНЕЛИ + АВТОСВОРАЧИВАНИЕ)
+    // ==========================================================================
+    (function bindManualRowToolbarButtons() {
+        var leftPanelEl = document.getElementById('leftPanel');
+        var addBtn = document.getElementById('addRowManualBtn');
+        var delSelBtn = document.getElementById('deleteSelectedRowsBtn');
+
+        function collapseLeftPanelAfterAction() {
+            setTimeout(function() {
+                if (leftPanelEl) leftPanelEl.classList.add('collapsed');
+            }, 0);
+        }
+
+
+        if (leftPanelEl) {
+            leftPanelEl.querySelectorAll('.side-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    if (!this.disabled) collapseLeftPanelAfterAction();
+                });
+            });
+        }
+
+        if (addBtn) {
+            addBtn.addEventListener('click', function() {
+                var tab = getActiveTab();
+                if (!tab) return;
+                if (typeof window.openRowEditorModal === 'function') {
+                    window.openRowEditorModal({ mode: 'add', tab: tab });
+                }
+            });
+        }
+
+        if (delSelBtn) {
+            delSelBtn.addEventListener('click', async function() {
+                var tab = getActiveTab();
+                if (!tab || !(tab.selectedRowIndices instanceof Set) || tab.selectedRowIndices.size === 0) return;
+                var delCount = tab.selectedRowIndices.size;
+                if (!confirm('Удалить выбранные строки (' + delCount + ' шт.) из таблицы «' + tab.name + '»?')) return;
+
+                tab.globalRows = tab.globalRows.filter(function(_, idx) {
+                    return !tab.selectedRowIndices.has(idx);
+                });
+                tab.selectedRowIndices.clear();
+                await persistManualRowChangesToTab(tab);
+                showToast('Удалено строк: ' + delCount);
+            });
+        }
+    })();
+
+    // ==========================================================================
+    // ПЛАВАЮЩЕЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ СТРОКИ (В СТИЛЕ ALT + CLICK)
+    // ==========================================================================
+    var activeFloatingRowEditor = null;
+
+    window.openRowEditorModal = function(opts) {
+        if (!opts || !opts.tab) return;
+        if (activeFloatingRowEditor) {
+            activeFloatingRowEditor.remove();
+            activeFloatingRowEditor = null;
+        }
+
+        var tab = opts.tab;
+        var isEdit = (opts.mode === 'edit' && Array.isArray(opts.rowRef));
+        var headers = tab.tableHeaders || [];
+
+        topInspectorZ = (typeof topInspectorZ === 'number' ? topInspectorZ : 1500) + 1;
+        var win = document.createElement('div');
+        win.className = 'floating-inspector';
+        win.style.zIndex = topInspectorZ;
+        win.style.width = '400px';
+        win.style.right = '28px';
+        win.style.bottom = '58px';
+        activeFloatingRowEditor = win;
+
+        win.addEventListener('mousedown', function() {
+            topInspectorZ++;
+            win.style.zIndex = topInspectorZ;
+        });
+
+        var header = document.createElement('div');
+        header.className = 'fi-header';
+        header.title = 'Потяните за шапку, чтобы переместить окно';
+
+        var titleStr = isEdit
+            ? ('✏️ Строка' + (opts.rowNumber ? (' #' + opts.rowNumber) : '') + ' • ' + tab.name)
+            : ('➕ Новая строка • ' + tab.name);
+
+        var titleEl = document.createElement('span');
+        titleEl.className = 'fi-title';
+        titleEl.textContent = titleStr;
+        titleEl.title = titleStr;
+        header.appendChild(titleEl);
+
+        var btnsWrap = document.createElement('div');
+        btnsWrap.className = 'fi-btns';
+
+        var pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'fi-ic';
+        pinBtn.textContent = '📌';
+        pinBtn.title = 'Закрепить позицию окна';
+        pinBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            win.classList.toggle('pinned');
+            pinBtn.classList.toggle('on');
+        });
+
+        var savedW = '', savedH = '', wasDragged = false;
+        function toggleMin() {
+            if (!win.classList.contains('minimized')) {
+                savedW = win.style.width;
+                savedH = win.style.height;
+                win.classList.add('minimized');
+                minBtn.textContent = '□';
+            } else {
+                win.classList.remove('minimized');
+                if (savedW) win.style.width = savedW;
+                if (savedH) win.style.height = savedH;
+                minBtn.textContent = '—';
+            }
+        }
+
+        titleEl.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (!wasDragged) toggleMin();
+        });
+
+        var minBtn = document.createElement('button');
+        minBtn.type = 'button';
+        minBtn.className = 'fi-ic';
+        minBtn.textContent = '—';
+        minBtn.title = 'Свернуть / Развернуть';
+        minBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleMin();
+        });
+
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'fi-ic';
+        closeBtn.textContent = '✕';
+        closeBtn.title = 'Закрыть (Esc)';
+        closeBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            closeEditor();
+        });
+
+        btnsWrap.appendChild(pinBtn);
+        btnsWrap.appendChild(minBtn);
+        btnsWrap.appendChild(closeBtn);
+        header.appendChild(btnsWrap);
+        win.appendChild(header);
+
+        var body = document.createElement('div');
+        body.className = 'fi-body';
+
+        var hintDiv = document.createElement('div');
+        hintDiv.style.cssText = 'font-size: 11.5px; opacity: 0.78; margin-bottom: 8px; line-height: 1.35;';
+        hintDiv.textContent = isEdit
+            ? 'Исправьте ключ или поля — при следующем обновлении строка сопоставится по ключу.'
+            : 'Ключ можно оставить пустым и вписать позже двойным кликом по строке.';
+        body.appendChild(hintDiv);
+
+        var card = document.createElement('div');
+        card.className = 'fi-card';
+
+        var inputs = [];
+        headers.forEach(function(hName, colIdx) {
+            var rowEl = document.createElement('div');
+            rowEl.className = 'fi-row';
+            rowEl.style.flexDirection = 'column';
+            rowEl.style.gap = '4px';
+
+            var lbl = document.createElement('span');
+            lbl.className = 'fi-lbl';
+            lbl.textContent = hName || ('Колонка ' + (colIdx + 1));
+
+            var inp = document.createElement('input');
+            inp.type = 'text';
+            inp.style.cssText = 'width: 100%; padding: 5px 8px; font-size: 12.5px;';
+            inp.placeholder = colIdx === 0 ? 'Введите или вставьте строку (Ctrl+V)...' : 'Введите значение...';
+            inp.value = isEdit && opts.rowRef[colIdx] !== undefined ? String(opts.rowRef[colIdx]) : '';
+
+                        // Умная вставка скопированной строки (TSV, CSV или формат инспектора "Поле: Значение")
+            inp.addEventListener('paste', function(e) {
+                var clip = (e.clipboardData || window.clipboardData);
+                if (!clip) return;
+                var rawText = clip.getData('text');
+                if (!rawText) return;
+
+                var cleanRaw = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+                var lines = cleanRaw.split('\n').filter(function(l) { return l.trim() !== ''; });
+                if (lines.length === 0) return;
+
+                var sep = null;
+                if (cleanRaw.indexOf('\t') !== -1) {
+                    sep = '\t';
+                } else if (lines.length === 1 && cleanRaw.indexOf(';') !== -1) {
+                    sep = ';';
+                }
+
+                // Вариант 1: табличная строка с разделителем (\t или ;)
+                if (sep !== null) {
+                    e.preventDefault();
+                    var dataLine = lines[0];
+                    if (lines.length >= 2) {
+                        var firstCells = lines[0].split(sep).map(function(s) { return s.trim().toLowerCase(); });
+                        var hdrLower = headers.map(function(h) { return String(h || '').trim().toLowerCase(); });
+                        var matchCount = firstCells.filter(function(c, i) { return c !== '' && c === hdrLower[i]; }).length;
+                        if (matchCount >= 2) dataLine = lines[1];
+                    }
+
+                    var pastedCells = dataLine.split(sep).map(function(cell) {
+                        var s = cell.trim();
+                        if (s.length >= 2 && s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') {
+                            s = s.slice(1, -1).replace(/""/g, '"');
+                        }
+                        return s;
+                    });
+
+                    var filledCount = 0;
+                    for (var offset = 0; offset < pastedCells.length; offset++) {
+                        var targetIdx = colIdx + offset;
+                        if (targetIdx >= inputs.length) break;
+                        inputs[targetIdx].value = pastedCells[offset];
+                        filledCount++;
+                    }
+                    showToast('Вставлено полей из строки: ' + filledCount);
+                    return;
+                }
+
+                // Вариант 2: многострочный текст (либо значения столбиком, либо пары "Заголовок: Значение")
+                if (lines.length >= 2) {
+                    e.preventDefault();
+                    var hdrMap = {};
+                    headers.forEach(function(h, i) {
+                        var key = String(h || '').trim().toLowerCase();
+                        if (key) hdrMap[key] = i;
+                    });
+
+                    var matchedByHeader = 0;
+                    lines.forEach(function(line) {
+                        var colonPos = line.indexOf(':');
+                        if (colonPos > 0) {
+                            var k = line.slice(0, colonPos).trim().toLowerCase();
+                            var v = line.slice(colonPos + 1).trim();
+                            if (hdrMap[k] !== undefined) {
+                                inputs[hdrMap[k]].value = v;
+                                matchedByHeader++;
+                            }
+                        }
+                    });
+
+                    if (matchedByHeader > 0) {
+                        showToast('Распознано и вставлено полей: ' + matchedByHeader);
+                        return;
+                    }
+
+                    var filledLines = 0;
+                    for (var lOff = 0; lOff < lines.length; lOff++) {
+                        var tIdx = colIdx + lOff;
+                        if (tIdx >= inputs.length) break;
+                        inputs[tIdx].value = lines[lOff].trim();
+                        filledLines++;
+                    }
+                    showToast('Вставлено строк по полям: ' + filledLines);
+                }
+            });
+
+
+            var uniqVals = new Set();
+            var sampleLim = Math.min(tab.globalRows.length, 3000);
+            for (var r = 0; r < sampleLim; r++) {
+                var v = String((tab.globalRows[r] && tab.globalRows[r][colIdx]) || '').trim();
+                if (v !== '') {
+                    uniqVals.add(v);
+                    if (uniqVals.size > 80) break;
+                }
+            }
+            if (uniqVals.size > 0 && uniqVals.size <= 80) {
+                var dlId = 'fiEditDl_' + colIdx + '_' + Date.now();
+                var dl = document.createElement('datalist');
+                dl.id = dlId;
+                Array.from(uniqVals).sort().forEach(function(valOpt) {
+                    var o = document.createElement('option');
+                    o.value = valOpt;
+                    dl.appendChild(o);
+                });
+                inp.setAttribute('list', dlId);
+                rowEl.appendChild(dl);
+            }
+
+            rowEl.appendChild(lbl);
+            rowEl.appendChild(inp);
+            card.appendChild(rowEl);
+            inputs.push(inp);
+        });
+
+        body.appendChild(card);
+        win.appendChild(body);
+
+                var footer = document.createElement('div');
+        footer.className = 'fi-footer';
+        footer.style.flexWrap = 'wrap';
+        footer.style.gap = '6px';
+
+        if (!isEdit) {
+            var saveMoreBtn = document.createElement('button');
+            saveMoreBtn.type = 'button';
+            saveMoreBtn.className = 'fi-btn';
+            saveMoreBtn.textContent = '+ Ещё';
+            saveMoreBtn.title = 'Сохранить и сразу очистить поля для следующей строки';
+            saveMoreBtn.addEventListener('click', function() { commitSave(true); });
+            footer.appendChild(saveMoreBtn);
+        }
+
+        var rightBtns = document.createElement('div');
+        rightBtns.style.cssText = 'display: flex; gap: 6px; margin-left: auto;';
+
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'fi-btn';
+        saveBtn.style.background = 'var(--btn-primary-bg)';
+        saveBtn.style.color = 'var(--btn-primary-text)';
+        saveBtn.style.borderColor = 'var(--btn-primary-bg)';
+        saveBtn.style.fontWeight = '600';
+        saveBtn.textContent = 'Сохранить';
+        saveBtn.addEventListener('click', function() { commitSave(false); });
+
+        var footerCloseBtn = document.createElement('button');
+        footerCloseBtn.type = 'button';
+        footerCloseBtn.className = 'fi-btn';
+        footerCloseBtn.textContent = 'Закрыть';
+        footerCloseBtn.addEventListener('click', closeEditor);
+
+        rightBtns.appendChild(saveBtn);
+        rightBtns.appendChild(footerCloseBtn);
+        footer.appendChild(rightBtns);
+        win.appendChild(footer);
+
+                async function commitSave(keepOpenForNext) {
+            var values = inputs.map(function(el) { return el.value.trim(); });
+            if (!values.some(function(v) { return v !== ''; })) {
+                showToast('Заполните хотя бы одно поле');
+                if (inputs[0]) inputs[0].focus();
+                return;
+            }
+            if (isEdit) {
+                var changedColIndices = [];
+                for (var c = 0; c < headers.length; c++) {
+                    if (String(opts.rowRef[c] !== undefined ? opts.rowRef[c] : '') !== values[c]) {
+                        changedColIndices.push(c);
+                    }
+                    opts.rowRef[c] = values[c];
+                }
+                closeEditor();
+                await persistManualRowChangesToTab(tab, {
+                    editedRowRef: opts.rowRef,
+                    changedCols: changedColIndices
+                });
+                showToast(changedColIndices.length > 0 ? ('Изменено ячеек: ' + changedColIndices.length) : 'Изменений не было');
+            } else {
+                var newRow = values;
+                tab.globalRows.unshift(newRow);
+                if (tab.selectedRowIndices instanceof Set) tab.selectedRowIndices.clear();
+
+                if (keepOpenForNext) {
+                    inputs.forEach(function(el) { el.value = ''; });
+                    if (inputs[0]) inputs[0].focus();
+                } else {
+                    closeEditor();
+                }
+
+                await persistManualRowChangesToTab(tab, {
+                    resetToFirstPage: true,
+                    addedRowRef: newRow,
+                    flashTopRow: true
+                });
+                showToast('Новая строка добавлена наверху таблицы');
+            }
+        }
+
+
+        var isDragging = false, dx = 0, dy = 0, startX = 0, startY = 0;
+        header.addEventListener('mousedown', function(e) {
+            wasDragged = false;
+            if (win.classList.contains('pinned') || e.target.closest('button')) return;
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            var rect = win.getBoundingClientRect();
+            win.style.left = rect.left + 'px';
+            win.style.top = rect.top + 'px';
+            win.style.right = 'auto';
+            win.style.bottom = 'auto';
+            dx = e.clientX - rect.left;
+            dy = e.clientY - rect.top;
+            e.preventDefault();
+        });
+
+        function onDocMouseMove(e) {
+            if (!isDragging) return;
+            if (Math.abs(e.clientX - startX) > 4 || Math.abs(e.clientY - startY) > 4) wasDragged = true;
+            var maxL = window.innerWidth - win.offsetWidth;
+            var maxT = window.innerHeight - win.offsetHeight;
+            win.style.left = Math.max(0, Math.min(e.clientX - dx, maxL)) + 'px';
+            win.style.top = Math.max(0, Math.min(e.clientY - dy, maxT)) + 'px';
+        }
+
+        function onDocMouseUp() { isDragging = false; }
+
+        function onKeyDown(e) {
+            if ((e.key === 'Escape' || e.key === 'Esc') && document.body.contains(win)) {
+                e.stopPropagation();
+                closeEditor();
+            } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && document.body.contains(win)) {
+                e.preventDefault();
+                commitSave(false);
+            }
+        }
+
+        function closeEditor() {
+            document.removeEventListener('mousemove', onDocMouseMove);
+            document.removeEventListener('mouseup', onDocMouseUp);
+            document.removeEventListener('keydown', onKeyDown, true);
+            if (activeFloatingRowEditor === win) activeFloatingRowEditor = null;
+            win.remove();
+        }
+
+        document.addEventListener('mousemove', onDocMouseMove);
+        document.addEventListener('mouseup', onDocMouseUp);
+        document.addEventListener('keydown', onKeyDown, true);
+
+        document.body.appendChild(win);
+        var targetFocusIdx = (typeof opts.focusColIdx === 'number' && opts.focusColIdx >= 0 && opts.focusColIdx < inputs.length)
+            ? opts.focusColIdx
+            : 0;
+        var targetInp = inputs[targetFocusIdx];
+        if (targetInp) {
+            setTimeout(function() {
+                targetInp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                targetInp.style.borderColor = 'var(--accent-color, var(--btn-primary-bg, #228be6))';
+                targetInp.style.boxShadow = '0 0 0 2px color-mix(in srgb, var(--accent-color, var(--btn-primary-bg, #228be6)) 28%, transparent)';
+                targetInp.focus();
+                targetInp.select();
+            }, 25);
+        }
+    };
+
 })();
+
 
 </script>
 
