@@ -395,7 +395,7 @@
     #emptyState { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 1px dashed var(--input-border); border-radius: 6px; background: var(--panel-bg); padding: 20px; text-align: center; }
     .empty-icon { font-size: 36px; opacity: 0.7; }
     [data-theme="dark"], [data-theme="contrast"] { color-scheme: dark; }
-    .table-wrapper { flex: 0 1 auto; overflow: auto; border: 1px solid var(--border-color); border-radius: 6px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--input-border) transparent; }
+    .table-wrapper { flex: 0 1 auto; overflow: auto; border: 1px solid var(--border-color); border-radius: 6px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--input-border) transparent; contain: layout style; }
     .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
     .table-wrapper::-webkit-scrollbar-track { background: transparent; }
     .table-wrapper::-webkit-scrollbar-thumb { background: var(--input-border); border-radius: 4px; }
@@ -489,15 +489,18 @@
       position: relative;
     }
 
+    body:not(.cell-wrap-full) td {
+      max-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     td .cell-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-height: 2.8em;
-    padding: 2px 0;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 0;
     }
 
     /* Липкие заголовки групп в своде всегда остаются однострочными */
@@ -571,12 +574,13 @@
         position: fixed;
         inset: 0;
         background: rgba(0, 0, 0, 0.52);
-        z-index: 100000;
+        z-index: 12000;
         display: none;
         align-items: center;
         justify-content: center;
         padding: 16px;
     }
+
     .refresh-warn-modal {
         width: 33vw;
         min-width: 360px;
@@ -2244,8 +2248,7 @@
     #globalProgressOverlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      backdrop-filter: blur(2px);
+      background: rgba(15, 23, 42, 0.52);
       z-index: 99999;
       display: none;
       align-items: center;
@@ -2446,13 +2449,11 @@
       transform: translateX(16px);
     }
 
-    /* Режим переноса текста в ячейках таблицы (по умолчанию компактно в 2 строки, при включении — полный перенос) */
+    /* Режим переноса текста в ячейках таблицы (по умолчанию компактно в 1 строку, при включении — полный перенос) */
     body.cell-wrap-full td .cell-clamp-2 {
       display: block !important;
-      -webkit-line-clamp: unset !important;
-      line-clamp: unset !important;
-      max-height: none !important;
       overflow: visible !important;
+      text-overflow: clip !important;
       white-space: pre-wrap !important;
       word-break: break-word !important;
     }
@@ -2571,7 +2572,7 @@
                 <div class="settings-row">
                     <div class="settings-row-info">
                         <span class="settings-row-title">Полный перенос текста в ячейках</span>
-                        <span class="settings-row-desc">Показывать длинный текст без обрезки</span>
+                        <span class="settings-row-desc">Выкл — компактно в 1 строку, Вкл — полный текст</span>
                     </div>
                     <label class="ui-switch">
                         <input type="checkbox" id="setFullCellWrapChk" />
@@ -3128,20 +3129,18 @@ window.AppSettings = (function() {
     async function getDiskCacheStats() {
         if (!db) return { totalMB: 0, recordsCount: 0, orphanCount: 0 };
         return new Promise(function(resolve) {
+            var knownMB = 0;
+            (tabs || []).forEach(function(t) {
+                knownMB += parseFloat(t.cacheSizeMB || 0) || 0;
+            });
             var tx = db.transaction("saved_tabs", "readonly");
-            var req = tx.objectStore("saved_tabs").getAll();
-            req.onsuccess = function(e) {
-                var all = e.target.result || [];
-                var activeIds = new Set((tabs || []).map(function(t) { return t.id; }));
-                var totalMB = 0;
-                var orphanCount = 0;
-                all.forEach(function(item) {
-                    totalMB += parseFloat(item.cacheSizeMB || 0);
-                    if (!activeIds.has(item.id)) orphanCount++;
-                });
-                resolve({ totalMB: totalMB, recordsCount: all.length, orphanCount: orphanCount });
+            var countReq = tx.objectStore("saved_tabs").count();
+            countReq.onsuccess = function() {
+                var recs = countReq.result || 0;
+                var orphans = Math.max(0, recs - (tabs ? tabs.length : 0));
+                resolve({ totalMB: knownMB, recordsCount: recs, orphanCount: orphans });
             };
-            req.onerror = function() { resolve({ totalMB: 0, recordsCount: 0, orphanCount: 0 }); };
+            countReq.onerror = function() { resolve({ totalMB: knownMB, recordsCount: 0, orphanCount: 0 }); };
         });
     }
 
@@ -3560,7 +3559,24 @@ function saveTabToDB(tab, newGzipBlob) {
         tab.cacheSizeMB = (gzipToStore.size / (1024 * 1024)).toFixed(2);
     }
 
-    // Не храним rawLines в объекте записи — на диске лежит только сжатый rawGzipBlob
+    // Лёгкие настройки вида (ширины столбцов, сортировка, свод, страница) сохраняем мгновенно в localStorage без чтения/записи тяжёлого Blob в IndexedDB
+    if (!gzipToStore && tab._isPersistedInDB) {
+        try {
+            localStorage.setItem('tab_ui_meta_' + tab.id, JSON.stringify({
+                name: tab.name,
+                tableHeaders: tab.tableHeaders,
+                pinnedColWidths: tab.pinnedColWidths || {},
+                sortCol: tab.sortCol,
+                sortDir: tab.sortDir,
+                pageSize: tab.pageSize,
+                currentPage: tab.currentPage,
+                pivotColumns: tab.pivotColumns || [],
+                expandedPaths: tab.expandedPaths || []
+            }));
+        } catch (e) {}
+        return;
+    }
+
     var txRead = db.transaction("saved_tabs", "readonly");
     var reqRead = txRead.objectStore("saved_tabs").get(tab.id);
     reqRead.onsuccess = function(e) {
@@ -3568,13 +3584,21 @@ function saveTabToDB(tab, newGzipBlob) {
         var recordToSave = Object.assign({}, existing, tab);
         recordToSave.rawLines = [];
         delete recordToSave._pendingGzipBlob;
+        delete recordToSave._rowIndexMap;
+        delete recordToSave._rowIndexMapRef;
+        delete recordToSave._pivotTotalCounts;
+        delete recordToSave._metaSaveTimer;
 
         if (gzipToStore) {
             recordToSave.rawGzipBlob = gzipToStore;
             recordToSave.cacheSizeMB = (gzipToStore.size / (1024 * 1024)).toFixed(2);
         }
 
-        if (tab._loaded === false) {
+        // Если есть сжатый GZIP-архив на диске — не дублируем тяжёлые массивы строк в IndexedDB
+        if (recordToSave.rawGzipBlob) {
+            recordToSave.globalRows = [];
+            recordToSave.currentFilteredRows = [];
+        } else if (tab._loaded === false) {
             recordToSave.globalRows = existing.globalRows || [];
             recordToSave.currentFilteredRows = existing.currentFilteredRows || [];
         }
@@ -3743,6 +3767,13 @@ function restoreTabsFromDB() {
                         _hasDiskBackup: !!(full.rawGzipBlob || full.gzBlob || full.gzipBlob || (Array.isArray(full.globalRows) && full.globalRows.length > 0)),
                         globalRows: null, currentFilteredRows: null, rawLines: null, _loaded: false
                     };
+                    try {
+                        var uiMetaRaw = localStorage.getItem('tab_ui_meta_' + full.id);
+                        if (uiMetaRaw) {
+                            var uiMeta = JSON.parse(uiMetaRaw);
+                            if (uiMeta && typeof uiMeta === 'object') Object.assign(meta, uiMeta);
+                        }
+                    } catch (e) {}
                     loaded.push(meta);
                 }
                 pending--;
@@ -4516,7 +4547,12 @@ window.updateGlobalHeaderStats = function() {
         totalDiskCacheMB += parseFloat(t.cacheSizeMB || 0) || 0;
         if (t._loaded && Array.isArray(t.globalRows)) {
             inRamCount++;
-            totalRamMB += parseFloat(getDataSizeMB(t.globalRows)) || 0;
+            var ramSig = t.globalRows.length + ':' + (t.tableHeaders ? t.tableHeaders.length : 0);
+            if (!t._cachedRamMB || t._cachedRamSig !== ramSig) {
+                t._cachedRamMB = parseFloat(getDataSizeMB(t.globalRows)) || 0;
+                t._cachedRamSig = ramSig;
+            }
+            totalRamMB += t._cachedRamMB;
         } else {
             onDiskCount++;
         }
@@ -5576,7 +5612,22 @@ function filterDiffRowsByVisibleColumns(tab, rows) {
     return result;
 }
 
-function runCombinedSearch() {
+function setBusyCursor(isBusy) {
+    if (!document.body) return;
+    document.body.style.cursor = isBusy ? 'wait' : '';
+}
+
+async function runWithWaitCursor(fn) {
+    setBusyCursor(true);
+    await new Promise(function(r) { setTimeout(r, 0); });
+    try {
+        return await fn();
+    } finally {
+        setBusyCursor(false);
+    }
+}
+
+async function runCombinedSearch() {
     var currentTab = getActiveTab(); 
     if (!currentTab) return;
 
@@ -5635,9 +5686,16 @@ function runCombinedSearch() {
 
     var newFilteredRows = [];
     var totalRows = currentTab.globalRows.length;
+    var isHuge = totalRows > 50000;
+    if (isHuge) setBusyCursor(true);
 
+    try {
     for (var r = 0; r < totalRows; r++) {
-        if (r % 1000 === 0 && thisToken !== currentSearchToken) { return; }
+        if (r > 0 && r % 15000 === 0) {
+            if (thisToken !== currentSearchToken) return;
+            await new Promise(function(res) { setTimeout(res, 0); });
+            if (thisToken !== currentSearchToken) return;
+        }
         var cells = currentTab.globalRows[r];
         
         var lowerCells = null;
@@ -5731,19 +5789,35 @@ function runCombinedSearch() {
         if (isMatch) { newFilteredRows.push(cells); }
     }
 
-        if (thisToken !== currentSearchToken) return;
+    if (thisToken !== currentSearchToken) return;
     currentTab.currentFilteredRows = filterDiffRowsByVisibleColumns(currentTab, newFilteredRows);
     if (currentTab.sortCol !== null && currentTab.sortCol !== undefined && currentTab.sortDir) {
         applyColumnSort(currentTab, currentTab.sortCol, currentTab.sortDir);
     }
     currentTab.currentPage = 1; 
     renderTableData();
+    } finally {
+        if (isHuge) setBusyCursor(false);
+    }
 }
 
 // ==========================================================================
 // СОРТИРОВКА СТОЛБЦОВ (ДАТА / ЧИСЛО / ТЕКСТ)
 // ==========================================================================
+var _colTypeWeakCache = new WeakMap();
+
 function detectColumnTypeForSort(rows, colIdx) {
+    if (!Array.isArray(rows) || rows.length === 0) return 'text';
+
+    var entry = _colTypeWeakCache.get(rows);
+    if (!entry || entry.len !== rows.length) {
+        entry = { len: rows.length, types: Object.create(null) };
+        _colTypeWeakCache.set(rows, entry);
+    }
+    if (entry.types[colIdx] !== undefined) {
+        return entry.types[colIdx];
+    }
+
     var checked = 0, numCount = 0, dateCount = 0;
     var dateRe = /^(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})(\s+\d{1,2}:\d{2}(:\d{2})?)?$/;
     for (var i = 0; i < rows.length && checked < 100; i++) {
@@ -5754,10 +5828,29 @@ function detectColumnTypeForSort(rows, colIdx) {
         var cleanNum = val.replace(/\s+/g, '').replace(',', '.');
         if (!isNaN(cleanNum) && cleanNum !== '') numCount++;
     }
-    if (checked === 0) return 'text';
-    if (dateCount / checked >= 0.8) return 'date';
-    if (numCount / checked >= 0.8) return 'number';
-    return 'text';
+    var detected = 'text';
+    if (checked > 0) {
+        if (dateCount / checked >= 0.8) detected = 'date';
+        else if (numCount / checked >= 0.8) detected = 'number';
+    }
+    entry.types[colIdx] = detected;
+    return detected;
+}
+
+function getTabRowToIndexMap(tab) {
+    if (!tab || !Array.isArray(tab.globalRows)) return new Map();
+    var rows = tab.globalRows;
+    if (tab._rowIndexMap instanceof Map && tab._rowIndexMapRef === rows && tab._rowIndexMapLen === rows.length) {
+        return tab._rowIndexMap;
+    }
+    var map = new Map();
+    for (var i = 0; i < rows.length; i++) {
+        map.set(rows[i], i);
+    }
+    tab._rowIndexMap = map;
+    tab._rowIndexMapRef = rows;
+    tab._rowIndexMapLen = rows.length;
+    return map;
 }
 
 function parseDateTimestamp(val) {
@@ -5788,35 +5881,55 @@ function applyColumnSort(tab, colIdx, dir) {
         runCombinedSearch();
         return;
     }
-    var colType = detectColumnTypeForSort(tab.currentFilteredRows, colIdx);
+    var rows = tab.currentFilteredRows;
+    var len = rows.length;
+    if (len <= 1) return;
+
+    var colType = detectColumnTypeForSort(rows, colIdx);
     var mult = (dir === 'asc') ? 1 : -1;
 
-    tab.currentFilteredRows.sort(function(rowA, rowB) {
-        var rawA = String(rowA[colIdx] !== undefined && rowA[colIdx] !== null ? rowA[colIdx] : '').trim();
-        var rawB = String(rowB[colIdx] !== undefined && rowB[colIdx] !== null ? rowB[colIdx] : '').trim();
-
-        if (rawA === '' && rawB === '') return 0;
-        if (rawA === '') return 1;
-        if (rawB === '') return -1;
-
+    // Предварительно вычисляем ключ сортировки 1 раз на строку (вместо O(N log N) парсингов)
+    var decorated = new Array(len);
+    for (var i = 0; i < len; i++) {
+        var row = rows[i];
+        var raw = String(row[colIdx] !== undefined && row[colIdx] !== null ? row[colIdx] : '').trim();
+        if (raw === '') {
+            decorated[i] = { row: row, empty: true, key: 0 };
+            continue;
+        }
         if (colType === 'number') {
-            var numA = parseFloat(rawA.replace(/\s+/g, '').replace(',', '.'));
-            var numB = parseFloat(rawB.replace(/\s+/g, '').replace(',', '.'));
-            if (isNaN(numA) && isNaN(numB)) return 0;
-            if (isNaN(numA)) return 1;
-            if (isNaN(numB)) return -1;
-            return (numA - numB) * mult;
+            var num = parseFloat(raw.replace(/\s+/g, '').replace(',', '.'));
+            decorated[i] = isNaN(num) ? { row: row, empty: true, key: 0 } : { row: row, empty: false, key: num };
+        } else if (colType === 'date') {
+            var ts = parseDateTimestamp(raw);
+            decorated[i] = isNaN(ts) ? { row: row, empty: true, key: 0 } : { row: row, empty: false, key: ts };
+        } else {
+            decorated[i] = { row: row, empty: false, key: raw.toLowerCase() };
         }
-        if (colType === 'date') {
-            var tsA = parseDateTimestamp(rawA);
-            var tsB = parseDateTimestamp(rawB);
-            if (isNaN(tsA) && isNaN(tsB)) return 0;
-            if (isNaN(tsA)) return 1;
-            if (isNaN(tsB)) return -1;
-            return (tsA - tsB) * mult;
-        }
-        return rawA.localeCompare(rawB, 'ru', { numeric: true, sensitivity: 'base' }) * mult;
-    });
+    }
+
+    if (colType === 'number' || colType === 'date') {
+        decorated.sort(function(a, b) {
+            if (a.empty && b.empty) return 0;
+            if (a.empty) return 1;
+            if (b.empty) return -1;
+            return (a.key - b.key) * mult;
+        });
+    } else {
+        var collator = (typeof Intl !== 'undefined' && Intl.Collator)
+            ? new Intl.Collator('ru', { numeric: true, sensitivity: 'base' })
+            : null;
+        decorated.sort(function(a, b) {
+            if (a.empty && b.empty) return 0;
+            if (a.empty) return 1;
+            if (b.empty) return -1;
+            return (collator ? collator.compare(a.key, b.key) : a.key.localeCompare(b.key, 'ru')) * mult;
+        });
+    }
+
+    for (var j = 0; j < len; j++) {
+        rows[j] = decorated[j].row;
+    }
 }
 
 // ==========================================================================
@@ -5833,16 +5946,14 @@ function measureTextPx(text, font) {
 }
 
 function getStratifiedSampleIndices(totalRows) {
-    // 1. До 1500 строк — анализируем 100% таблицы без потерь
-    if (totalRows <= 1500) {
+    if (totalRows <= 450) {
         var all = [];
         for (var i = 0; i < totalRows; i++) all.push(i);
         return all;
     }
 
-    // 2. Свыше 1500 строк — равномерная сетка срезов по всей высоте файла (15–20 зон, итого ~1050–1500 строк)
-    var slicesCount = totalRows > 50000 ? 20 : 15;
-    var rowsPerSlice = totalRows > 50000 ? 75 : 70;
+    var slicesCount = 15;
+    var rowsPerSlice = 30;
     var indices = [];
     var step = Math.floor((totalRows - rowsPerSlice) / (slicesCount - 1));
 
@@ -6228,10 +6339,20 @@ function renderTableStructure(skipWidthRecalc) {
                 activeTab.sortDir = null;
             }
 
-            applyColumnSort(activeTab, activeTab.sortCol, activeTab.sortDir);
-            activeTab.currentPage = 1;
-            renderTableStructure();
-            renderTableData();
+            var needWait = activeTab.currentFilteredRows && activeTab.currentFilteredRows.length > 50000;
+            if (needWait) {
+                runWithWaitCursor(function() {
+                    applyColumnSort(activeTab, activeTab.sortCol, activeTab.sortDir);
+                    activeTab.currentPage = 1;
+                    renderTableStructure();
+                    renderTableData();
+                });
+            } else {
+                applyColumnSort(activeTab, activeTab.sortCol, activeTab.sortDir);
+                activeTab.currentPage = 1;
+                renderTableStructure();
+                renderTableData();
+            }
         });
 
         if (!isPinnedPivot) {
@@ -6487,11 +6608,8 @@ function renderTableData() {
         return;
     }
 
-    // Карта соответствия строки её глобальному индексу (чтобы выделение сохранялось при переходе в свод)
-    var rowToIndexMap = new Map();
-    for (var gIdx = 0; gIdx < currentTab.globalRows.length; gIdx++) {
-        rowToIndexMap.set(currentTab.globalRows[gIdx], gIdx);
-    }
+    // Карта соответствия строки её глобальному индексу (кэшируется по ссылке и длине массива)
+    var rowToIndexMap = getTabRowToIndexMap(currentTab);
 
     // Общий чекбокс «Выделить все отфильтрованные строки» в шапке
     var masterTh = headRow ? headRow.firstChild : null;
@@ -6809,6 +6927,9 @@ function moveColumnInTab(tab, fromIdx, toIdx) {
         else if (fromIdx < toIdx && tab.sortCol > fromIdx && tab.sortCol <= toIdx) tab.sortCol--;
         else if (fromIdx > toIdx && tab.sortCol >= toIdx && tab.sortCol < fromIdx) tab.sortCol++;
     }
+
+    if (Array.isArray(tab.globalRows)) _colTypeWeakCache.delete(tab.globalRows);
+    if (Array.isArray(tab.currentFilteredRows)) _colTypeWeakCache.delete(tab.currentFilteredRows);
 }
 
 
@@ -6889,11 +7010,17 @@ function highlightSearchText(text, query) {
         }
     }
     return out;
-}
+    }
 
-function escapeHtmlSafe(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+    function escapeHtmlSafe(str) {
+        return String(str === undefined || str === null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
 
 function restoreColumnToOriginalPosition(tab, colIdx) {
     if (!tab || !Array.isArray(tab.tableHeaders)) return;
@@ -6930,8 +7057,7 @@ function renderPivotTable(rows, headers, activePivots) {
     var selectedSet = currentTab.selectedRowIndices;
     var isTogglingNode = false;
 
-    var rowToIndexMap = new Map();
-    for (var idx = 0; idx < currentTab.globalRows.length; idx++) rowToIndexMap.set(currentTab.globalRows[idx], idx);
+    var rowToIndexMap = getTabRowToIndexMap(currentTab);
 
     var pivotColWidthPx = (52 + (activePivots.length - 1) * 18) + 'px';
     var headThs = document.querySelectorAll('#tableHead th');
@@ -7826,14 +7952,19 @@ function getColumnPivotPreviewStats(tab, colIdx) {
     }, true);
 
     function applyPivotColumnToTab(tab, colIdx) {
-        var targetPos = tab.pivotColumns.length;
-        if (colIdx !== targetPos) moveColumnInTab(tab, colIdx, targetPos);
-        tab.pivotColumns.push(targetPos);
-        updatePivotZoneUI();
-        generateSearchFields();
-        renderTableStructure();
-        renderTableData();
-        saveTabToDB(tab);
+        var isLarge = tab.currentFilteredRows && tab.currentFilteredRows.length > 40000;
+        var run = function() {
+            var targetPos = tab.pivotColumns.length;
+            if (colIdx !== targetPos) moveColumnInTab(tab, colIdx, targetPos);
+            tab.pivotColumns.push(targetPos);
+            updatePivotZoneUI();
+            generateSearchFields();
+            renderTableStructure();
+            renderTableData();
+            saveTabToDB(tab);
+        };
+        if (isLarge) runWithWaitCursor(run);
+        else run();
     }
 
     pivotZone.addEventListener('dragover', function(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; pivotZone.style.borderColor = 'var(--btn-primary-bg)'; });
@@ -8259,7 +8390,9 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
         var totalCols = currentTab.originalHeaders ? currentTab.originalHeaders.length : currentTab.tableHeaders.length;
         var delimLabel = currentTab.delimiter === '\t' ? 'Tab (табуляция)' : (currentTab.delimiter === ',' ? 'Запятая (,)' : 'Точка с запятой (;)');
-        var ramSize = getDataSizeMB(currentTab.globalRows);
+        var ramSize = (typeof currentTab._cachedRamMB === 'number' && currentTab._cachedRamMB > 0)
+            ? currentTab._cachedRamMB.toFixed(2)
+            : getDataSizeMB(currentTab.globalRows);
         var totalRowsCount = currentTab.globalRows.length;
         var filteredRowsCount = currentTab.currentFilteredRows.length;
 
@@ -8332,23 +8465,17 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         }
 
         if (db) {
+            var totalDbMB = 0;
+            var currentDbMB = parseFloat(currentTab.cacheSizeMB || 0) || 0;
+            (tabs || []).forEach(function(t) { totalDbMB += parseFloat(t.cacheSizeMB || 0) || 0; });
             var tx = db.transaction("saved_tabs", "readonly");
-            var reqAll = tx.objectStore("saved_tabs").getAll();
-            reqAll.onsuccess = function(e) {
-                var allSaved = e.target.result || [];
-                var totalDbMB = 0;
-                var currentDbMB = 0;
-                allSaved.forEach(function(item) {
-                    var size = parseFloat(item.cacheSizeMB || 0);
-                    totalDbMB += size;
-                    if (item.id === currentTab.id) {
-                        currentDbMB = size;
-                    }
-                });
-                var labelText = currentDbMB.toFixed(2) + ' МБ / всего ' + totalDbMB.toFixed(2) + ' МБ (' + allSaved.length + ' вкл.)';
+            var reqCnt = tx.objectStore("saved_tabs").count();
+            reqCnt.onsuccess = function() {
+                var totalRecs = reqCnt.result || (tabs ? tabs.length : 0);
+                var labelText = currentDbMB.toFixed(2) + ' МБ / всего ' + totalDbMB.toFixed(2) + ' МБ (' + totalRecs + ' вкл.)';
                 renderModalContent(labelText);
             };
-            reqAll.onerror = function() { renderModalContent('Недоступно'); };
+            reqCnt.onerror = function() { renderModalContent(currentDbMB.toFixed(2) + ' МБ'); };
         } else {
             renderModalContent('Не используется');
         }
@@ -9528,7 +9655,9 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     }
 
     if (executeMergeBtn) {
-        executeMergeBtn.addEventListener('click', runCascadeMergeAndCreateTab);
+        executeMergeBtn.addEventListener('click', function() {
+            runWithWaitCursor(runCascadeMergeAndCreateTab);
+        });
     }
 
     // ==========================================================================
@@ -12688,6 +12817,8 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         tab.rowCount = tab.globalRows.length;
         tab.colWidths = null;
         tab._lastWidthCacheKey = null;
+        tab._rowIndexMap = null;
+        if (Array.isArray(tab.globalRows)) _colTypeWeakCache.delete(tab.globalRows);
 
         if (opts.resetToFirstPage) {
             tab.currentPage = 1;
@@ -12695,17 +12826,19 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             if (wrap) wrap.scrollTop = 0;
         }
 
-        if (typeof runCombinedSearch === 'function') {
-            runCombinedSearch();
-        }
-
-        if (opts.addedRowRef && Array.isArray(tab.currentFilteredRows)) {
-            if (tab.currentFilteredRows[0] !== opts.addedRowRef) {
-                var existPos = tab.currentFilteredRows.indexOf(opts.addedRowRef);
-                if (existPos !== -1) tab.currentFilteredRows.splice(existPos, 1);
-                tab.currentFilteredRows.unshift(opts.addedRowRef);
-            }
+        // Если это точечная правка ячейки — не перегоняем поиск по всем 500 000 строкам, просто обновляем экран
+        if (opts.editedRowRef) {
             if (typeof renderTableData === 'function') renderTableData();
+        } else {
+            if (typeof runCombinedSearch === 'function') runCombinedSearch();
+            if (opts.addedRowRef && Array.isArray(tab.currentFilteredRows)) {
+                if (tab.currentFilteredRows[0] !== opts.addedRowRef) {
+                    var existPos = tab.currentFilteredRows.indexOf(opts.addedRowRef);
+                    if (existPos !== -1) tab.currentFilteredRows.splice(existPos, 1);
+                    tab.currentFilteredRows.unshift(opts.addedRowRef);
+                }
+                if (typeof renderTableData === 'function') renderTableData();
+            }
         }
 
         if (opts.flashTopRow) {
@@ -12736,36 +12869,92 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             window.syncDeleteSelectedBtnUI();
         }
 
-        var delim = tab.delimiter || ';';
-        function escCsv(val) {
-            var s = String(val === undefined || val === null ? '' : val);
-            return (s.indexOf(delim) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
-                ? '"' + s.replace(/"/g, '""') + '"' : s;
-        }
+        // Фоновая порционная пересборка GZIP-архива без блокировки главного потока (чанками по 12 000 строк)
+        clearTimeout(tab._bgPersistTimer);
+        var bgToken = (tab._bgPersistToken || 0) + 1;
+        tab._bgPersistToken = bgToken;
 
-        var visHeaders = tab.tableHeaders || [];
-        var origHeaders = (Array.isArray(tab.originalHeaders) && tab.originalHeaders.length > 0) ? tab.originalHeaders : visHeaders;
-        var visToOrigIdx = visHeaders.map(function(h) { return origHeaders.indexOf(h); });
-
-        var fullLines = tab.globalRows.map(function(row) {
-            var fullCells = new Array(origHeaders.length).fill('');
-            for (var c = 0; c < visHeaders.length; c++) {
-                var oIdx = visToOrigIdx[c];
-                if (oIdx >= 0) fullCells[oIdx] = row[c] !== undefined ? row[c] : '';
+        tab._bgPersistTimer = setTimeout(async function() {
+            if (tab._bgPersistToken !== bgToken) return;
+            var delim = tab.delimiter || ';';
+            function escCsv(val) {
+                var s = String(val === undefined || val === null ? '' : val);
+                return (s.indexOf(delim) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                    ? '"' + s.replace(/"/g, '""') + '"' : s;
             }
-            return fullCells.map(escCsv).join(delim);
-        });
 
-        var gzBlob = await compressLinesToGzip(fullLines);
-        fullLines.length = 0;
-        if (gzBlob) {
-            tab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
-            renderTabsUI();
-            saveTabToDB(tab, gzBlob);
-        } else {
-            saveTabToDB(tab);
-        }
-        if (typeof window.updateGlobalHeaderStats === 'function') window.updateGlobalHeaderStats();
+            var visHeaders = tab.tableHeaders || [];
+            var origHeaders = (Array.isArray(tab.originalHeaders) && tab.originalHeaders.length > 0) ? tab.originalHeaders : visHeaders;
+            var visToOrigIdx = visHeaders.map(function(h) { return origHeaders.indexOf(h); });
+
+            var existingByKey = new Map();
+            var visibleInOrigSet = new Set(visToOrigIdx);
+            var hasHiddenCols = origHeaders.length > visHeaders.length;
+            var firstVisColIdx = 0;
+            var firstOrigColIdx = visToOrigIdx[0];
+
+            if (hasHiddenCols && firstOrigColIdx >= 0) {
+                var existingRawLines = await getTabRawLinesFromDiskOrMemory(tab);
+                if (tab._bgPersistToken !== bgToken) return;
+                if (Array.isArray(existingRawLines) && existingRawLines.length > 0) {
+                    for (var r = 0; r < existingRawLines.length; r++) {
+                        if (r > 0 && r % 15000 === 0) {
+                            await new Promise(function(res) { setTimeout(res, 0); });
+                            if (tab._bgPersistToken !== bgToken) return;
+                        }
+                        var parsedOld = parseCSVLine(existingRawLines[r], delim);
+                        var keyVal = String(parsedOld[firstOrigColIdx] || '').trim();
+                        if (keyVal !== '' && !existingByKey.has(keyVal)) {
+                            existingByKey.set(keyVal, parsedOld);
+                        }
+                    }
+                    existingRawLines.length = 0;
+                }
+            }
+
+            var total = tab.globalRows.length;
+            var fullLines = new Array(total);
+            for (var i = 0; i < total; i++) {
+                if (i > 0 && i % 12000 === 0) {
+                    await new Promise(function(res) { setTimeout(res, 0); });
+                    if (tab._bgPersistToken !== bgToken) return;
+                }
+                var row = tab.globalRows[i];
+                var fullCells = new Array(origHeaders.length).fill('');
+                if (hasHiddenCols && existingByKey.size > 0) {
+                    var rowKey = String(row[firstVisColIdx] || '').trim();
+                    var oldDiskRow = (rowKey !== '' && existingByKey.has(rowKey)) ? existingByKey.get(rowKey) : null;
+                    if (oldDiskRow) {
+                        for (var oIdx = 0; oIdx < origHeaders.length; oIdx++) {
+                            if (!visibleInOrigSet.has(oIdx) && oldDiskRow[oIdx] !== undefined) {
+                                fullCells[oIdx] = oldDiskRow[oIdx];
+                            }
+                        }
+                    }
+                }
+                for (var c = 0; c < visHeaders.length; c++) {
+                    var oIdx2 = visToOrigIdx[c];
+                    if (oIdx2 >= 0) fullCells[oIdx2] = row[c] !== undefined ? row[c] : '';
+                }
+                fullLines[i] = fullCells.map(escCsv).join(delim);
+            }
+
+            existingByKey.clear();
+            if (tab._bgPersistToken !== bgToken) return;
+
+            var gzBlob = await compressLinesToGzip(fullLines);
+            fullLines.length = 0;
+            if (tab._bgPersistToken !== bgToken) return;
+
+            if (gzBlob) {
+                tab.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
+                renderTabsUI();
+                saveTabToDB(tab, gzBlob);
+            } else {
+                saveTabToDB(tab);
+            }
+            if (typeof window.updateGlobalHeaderStats === 'function') window.updateGlobalHeaderStats();
+        }, 650);
     }
 
 
