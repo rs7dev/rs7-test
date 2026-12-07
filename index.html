@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>гигапоиск CSV</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><mask id='c'><circle cx='50' cy='50' r='50' fill='white'/></mask><text y='.85em' x='5' font-size='85' mask='url(%23c)'>💠</text></svg>">
+    <title>Редактор и просмотрщик CSV</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><mask id='c'><circle cx='50' cy='50' r='50' fill='white'/></mask><text x='50' y='80' text-anchor='middle' font-size='84' mask='url(%23c)'>💠</text></svg>">
 
 <style>
     :root {
@@ -2739,8 +2739,30 @@
       animation: plDuePulse 1.6s infinite;
       flex-shrink: 0;
     }
+    .pl-tm-tile { transition: transform 0.12s, border-color 0.12s, opacity 0.16s, filter 0.16s; }
+    .pl-treemap-grid.has-selection .pl-tm-tile:not(.selected) {
+      opacity: 0.46;
+      filter: saturate(0.72);
+    }
+    .pl-treemap-grid.has-selection .pl-tm-tile:not(.selected):hover {
+      opacity: 0.86;
+      filter: saturate(0.95);
+    }
     .pl-tm-tile:hover { transform: translateY(-1px); border-color: #ffffff; }
-    .pl-tm-tile.selected { border-color: #ffffff; box-shadow: 0 0 0 2px var(--btn-primary-bg); }
+    .pl-tm-tile.selected {
+      opacity: 1 !important;
+      filter: none !important;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--btn-primary-bg), 0 6px 16px rgba(0, 0, 0, 0.24);
+      z-index: 2;
+    }
+    .pl-tm-tile.selected .pl-tm-title,
+    .pl-tm-tile.selected .pl-tm-sub {
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: unset !important;
+      word-break: break-word;
+    }
     .pl-tm-p5 { background: linear-gradient(135deg, #b91c1c, #dc2626); }
     .pl-tm-p4 { background: linear-gradient(135deg, #b45309, #d97706); }
     .pl-tm-p3 { background: linear-gradient(135deg, #1d4ed8, #2563eb); }
@@ -2882,7 +2904,7 @@
     </div>
 </div>
 
-<input type="file" id="csvFile" accept=".csv,.json,application/json" style="display: none;" />
+<input type="file" id="csvFile" accept=".csv,.csvb,.csvt,.json,application/json" style="display: none;" />
 
 <!-- ОСНОВНОЙ КАРКАС -->
 <div class="app-layout">
@@ -2942,7 +2964,7 @@
         </div>
 
         <!-- ЗОНА СВОДНОЙ (Pivot Zone) -->
-        <div id="pivotZone" style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--pivot-bg); border: 1px dashed var(--pivot-border); border-radius: 6px; margin-bottom: 8px; font-size: 12px;">
+        <div id="pivotZone" style="display: none; align-items: center; gap: 8px; padding: 6px 12px; background: var(--pivot-bg); border: 1px dashed var(--pivot-border); border-radius: 6px; margin-bottom: 8px; font-size: 12px;">
             <button class="action-btn" id="pivotResetBtn" disabled title="Сбросить свод" style="padding: 3px 6px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.45; cursor: not-allowed;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 6h10"/>
@@ -3596,7 +3618,59 @@ var ProgressRunner = (function() {
         }
     }
 
-    return { start: start, finish: finish };
+    function startStage(titleText, delayMs) {
+        finish();
+        var token = {
+            cancelled: false,
+            title: titleText || 'Обработка...',
+            pct: 0,
+            subtitle: 'Подготовка...'
+        };
+        activeTask = token;
+
+        var els = getEls();
+        if (els.cancelBtn) {
+            els.cancelBtn.style.display = 'none';
+        }
+        if (els.title) els.title.textContent = token.title;
+        if (els.fill) els.fill.style.width = '0%';
+        if (els.pct) els.pct.textContent = '0%';
+        if (els.counter) els.counter.textContent = token.subtitle;
+
+        var waitMs = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : 300;
+        showTimer = setTimeout(function() {
+            if (activeTask === token && els.overlay) {
+                els.overlay.classList.add('open');
+            }
+        }, waitMs);
+
+        return {
+            update: async function(pctVal, stageSubtitle, newTitle) {
+                if (activeTask !== token) return;
+                if (newTitle) {
+                    token.title = newTitle;
+                    if (els.title) els.title.textContent = newTitle;
+                }
+                if (typeof pctVal === 'number') {
+                    var clamped = Math.min(100, Math.max(0, Math.round(pctVal)));
+                    token.pct = clamped;
+                    if (els.fill) els.fill.style.width = clamped + '%';
+                    if (els.pct) els.pct.textContent = clamped + '%';
+                }
+                if (stageSubtitle) {
+                    token.subtitle = stageSubtitle;
+                    if (els.counter) els.counter.textContent = stageSubtitle;
+                }
+                await new Promise(function(r) { setTimeout(r, 16); });
+            },
+            done: function() {
+                if (els.cancelBtn) els.cancelBtn.style.display = '';
+                finish();
+            }
+        };
+    }
+
+    return { start: start, finish: finish, startStage: startStage };
 })();
 
 // ==========================================================================
@@ -3850,6 +3924,9 @@ function saveTabToDB(tab, newGzipBlob) {
     // Лёгкие настройки вида (ширины столбцов, сортировка, свод, страница) сохраняем мгновенно в localStorage без чтения/записи тяжёлого Blob в IndexedDB
     if (!gzipToStore && tab._isPersistedInDB) {
         try {
+            var pNames = Array.isArray(tab.pivotColumns)
+                ? tab.pivotColumns.map(function(idx) { return tab.tableHeaders[idx]; }).filter(Boolean)
+                : [];
             localStorage.setItem('tab_ui_meta_' + tab.id, JSON.stringify({
                 name: tab.name,
                 tableHeaders: tab.tableHeaders,
@@ -3859,6 +3936,7 @@ function saveTabToDB(tab, newGzipBlob) {
                 pageSize: tab.pageSize,
                 currentPage: tab.currentPage,
                 pivotColumns: tab.pivotColumns || [],
+                pivotColumnNames: pNames,
                 expandedPaths: tab.expandedPaths || []
             }));
         } catch (e) {}
@@ -4059,7 +4137,19 @@ function restoreTabsFromDB() {
                         var uiMetaRaw = localStorage.getItem('tab_ui_meta_' + full.id);
                         if (uiMetaRaw) {
                             var uiMeta = JSON.parse(uiMetaRaw);
-                            if (uiMeta && typeof uiMeta === 'object') Object.assign(meta, uiMeta);
+                            if (uiMeta && typeof uiMeta === 'object') {
+                                Object.assign(meta, uiMeta);
+                                if (Array.isArray(uiMeta.pivotColumnNames) && uiMeta.pivotColumnNames.length > 0 && Array.isArray(meta.tableHeaders)) {
+                                    var resolvedPivots = [];
+                                    uiMeta.pivotColumnNames.forEach(function(pName) {
+                                        var idx = meta.tableHeaders.indexOf(pName);
+                                        if (idx !== -1 && resolvedPivots.indexOf(idx) === -1) {
+                                            resolvedPivots.push(idx);
+                                        }
+                                    });
+                                    meta.pivotColumns = resolvedPivots;
+                                }
+                            }
                         }
                     } catch (e) {}
                     loaded.push(meta);
@@ -4078,6 +4168,7 @@ function finishRestore(loadedTabs) {
     var tabExists = tabs.some(function(t) { return t.id === lastActiveId; });
     var targetId = (lastActiveId && tabExists) ? lastActiveId : tabs[tabs.length - 1].id;
     renderTabsUI();
+    if (typeof updatePivotZoneUI === 'function') updatePivotZoneUI();
     setTimeout(function() { activateTab(targetId); }, 0);
 }
 
@@ -4122,7 +4213,14 @@ if (addTabBtn) {
 
 async function handleNewFileSelection(file) {
     var name = file.name;
-    if (name.toLowerCase().endsWith('.json')) {
+    var lowName = name.toLowerCase();
+    if (lowName.endsWith('.csvt')) {
+        if (typeof window.importEncryptedTableFromFile === 'function') {
+            await window.importEncryptedTableFromFile(file);
+        }
+        return;
+    }
+    if (lowName.endsWith('.csvb') || lowName.endsWith('.json')) {
         if (typeof window.importPlannerBackupFromFile === 'function') {
             await window.importPlannerBackupFromFile(file, 'replace');
         }
@@ -4705,6 +4803,14 @@ function activateTab(tabId) {
                     currentTab.globalRows = deduplicateRows(restoredRows).rows;
                     currentTab.rawLines = [];
                     currentTab.currentFilteredRows = currentTab.globalRows.concat();
+                    if (Array.isArray(currentTab.pivotColumnNames) && currentTab.pivotColumnNames.length > 0) {
+                        var fixedPivots = [];
+                        currentTab.pivotColumnNames.forEach(function(pName) {
+                            var idx = visHeaders.indexOf(pName);
+                            if (idx !== -1 && fixedPivots.indexOf(idx) === -1) fixedPivots.push(idx);
+                        });
+                        currentTab.pivotColumns = fixedPivots;
+                    }
                     currentTab._isPersistedInDB = true;
                     currentTab._hasDiskBackup = true;
                     currentTab._loaded = true;
@@ -4780,8 +4886,8 @@ function finishTabActivation(currentTab) {
     if (plView) plView.style.display = 'none';
     var tblWrap = document.querySelector('.table-wrapper');
     if (tblWrap) tblWrap.style.display = '';
-    var pagBar = document.querySelector('.pagination-bar') || document.getElementById('paginationControls');
-    if (pagBar) pagBar.style.display = '';
+    var bPanelBack = document.getElementById('bottomPanel');
+    if (bPanelBack) bPanelBack.style.display = 'flex';
     var sCont = document.getElementById('searchContainer');
     if (sCont && currentTab && currentTab.filtersVisible) sCont.style.display = 'grid';
     var gSearch = document.getElementById('globalSearchInput');
@@ -4962,8 +5068,9 @@ function closeTab(tabId, e) {
     deleteTabFromDB(tabId);
 
     if (tabs.length === 0) {
-        activeTabId = null;
-        document.getElementById('tabsContainer').innerHTML = ''; 
+        var wasInPlanner = (activeTabId === 'planner_home');
+        if (!wasInPlanner) activeTabId = null;
+        renderTabsUI();
         document.getElementById('tableHead').innerHTML = '';
         document.getElementById('tableBody').innerHTML = ''; 
         document.getElementById('headerStats').textContent = '';
@@ -4971,7 +5078,6 @@ function closeTab(tabId, e) {
         document.getElementById('searchContainer').innerHTML = '';
         
         document.getElementById('toggleFiltersBtn').disabled = true; 
-        document.getElementById('clearFiltersBtn').disabled = true;
         document.getElementById('toggleColumnsBtn').disabled = true;
         var addRowBtnOff = document.getElementById('addRowManualBtn');
         if (addRowBtnOff) addRowBtnOff.disabled = true;
@@ -4981,13 +5087,20 @@ function closeTab(tabId, e) {
         if (dlBtn) dlBtn.disabled = true;
         var copyAllBtn = document.getElementById('copyAllTsvBtn');
         if (copyAllBtn) copyAllBtn.disabled = true;
-        document.getElementById('globalSearchInput').disabled = true;
-        document.getElementById('globalSearchInput').value = ''; 
         document.getElementById('pageSizeWrapper').style.display = 'none';
         document.querySelector('.table-wrapper').style.display = 'none';
         var infoBtnEl = document.getElementById('infoBtn');
         if (infoBtnEl) infoBtnEl.disabled = true;
         updatePivotZoneUI();
+
+        var hasActivePlannerTasks = (typeof plannerTasks !== 'undefined' && Array.isArray(plannerTasks) && plannerTasks.some(function(t) { return t && t.status !== 'done'; }));
+        if ((wasInPlanner || hasActivePlannerTasks) && typeof window.activatePlannerTab === 'function') {
+            window.activatePlannerTab();
+        } else {
+            document.getElementById('clearFiltersBtn').disabled = true;
+            document.getElementById('globalSearchInput').disabled = true;
+            document.getElementById('globalSearchInput').value = '';
+        }
     } else if (activeTabId === tabId) {
         var nextActiveIndex = index > 0 ? index - 1 : 0; 
         activateTab(tabs[nextActiveIndex].id);
@@ -5061,6 +5174,11 @@ function openTabContextMenu(clientX, clientY, tabId) {
             if (targetTab && typeof openMergeModalWithBaseTab === 'function') {
                 openMergeModalWithBaseTab(targetTab);
             }
+        } },
+        { icon: '🔐', label: 'Защитить в архив (.csvt)', action: function() {
+            if (typeof window.exportTabToEncryptedCsvt === 'function') {
+                window.exportTabToEncryptedCsvt(tabId);
+            }
         } }
     ];
 
@@ -5118,6 +5236,9 @@ function renameTabById(tabId) {
         cleanup();
         if (!nextName || nextName === target.name) return;
         target.name = nextName;
+        if (typeof window.syncPlannerTabName === 'function') {
+            window.syncPlannerTabName(target.id, nextName);
+        }
         renderTabsUI();
         saveTabToDB(target);
         showToast('Вкладка переименована');
@@ -5139,7 +5260,14 @@ function renameTabById(tabId) {
 }
 
 async function handleSmartDroppedFile(file) {
-    if (file && file.name && file.name.toLowerCase().endsWith('.json')) {
+    var lowDropName = (file && file.name) ? file.name.toLowerCase() : '';
+    if (lowDropName.endsWith('.csvt')) {
+        if (typeof window.importEncryptedTableFromFile === 'function') {
+            await window.importEncryptedTableFromFile(file);
+        }
+        return;
+    }
+    if (lowDropName.endsWith('.csvb') || lowDropName.endsWith('.json')) {
         if (typeof window.importPlannerBackupFromFile === 'function') {
             await window.importPlannerBackupFromFile(file, 'replace');
         }
@@ -6612,6 +6740,9 @@ function renderTableStructure(skipWidthRecalc) {
                 e.dataTransfer.setData('text/plain', String(colIdx));
                 th.style.opacity = '0.5';
 
+                var pzEl = document.getElementById('pivotZone');
+                if (pzEl && activeTabId !== 'planner_home') pzEl.style.display = 'flex';
+
                 // Показываем в зоне свода название перетаскиваемого столбца и 4 примера (поверх или вместо плашек на время перетаскивания)
                 var stats = getColumnPivotPreviewStats(currentTab, colIdx);
                 var listEl = document.getElementById('pivotColumnsList');
@@ -6655,6 +6786,7 @@ function renderTableStructure(skipWidthRecalc) {
                         }
                     });
                 }
+                if (typeof updatePivotZoneUI === 'function') updatePivotZoneUI();
             });
 
             th.addEventListener('dragover', function(e) {
@@ -7641,7 +7773,37 @@ function renderPivotTable(rows, headers, activePivots) {
                 e.stopPropagation();
                 var realIdx = rowToIndexMap.get(dataRow);
                 var displayNum = (realIdx !== undefined) ? (realIdx + 1) : (rIdx + 1);
-                openFloatingRowInspector(headers, dataRow, displayNum, currentTab.name, currentTab.pivotColumns || []);
+                openFloatingRowInspector(currentTab.tableHeaders, dataRow, displayNum, currentTab.name, currentTab.pivotColumns || []);
+                return;
+            }
+            if (e.shiftKey && !isPivotDiffTab) {
+                if (e.target && (e.target.closest('button') || e.target.closest('input'))) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof window.openPlannerTaskModal === 'function') {
+                    window.openPlannerTaskModal({
+                        mode: 'create_bound',
+                        tab: currentTab,
+                        rowCells: dataRow,
+                        headers: currentTab.tableHeaders
+                    });
+                }
+            }
+        });
+
+        dTr.addEventListener('contextmenu', function(e) {
+            if (isPivotDiffTab) return;
+            var selText = window.getSelection ? String(window.getSelection()) : '';
+            if (selText.trim().length > 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.openPlannerTaskModal === 'function') {
+                window.openPlannerTaskModal({
+                    mode: 'create_bound',
+                    tab: currentTab,
+                    rowCells: dataRow,
+                    headers: currentTab.tableHeaders
+                });
             }
         });
 
@@ -8310,9 +8472,22 @@ function buildCheckboxesForActiveTab() {
 
 function updatePivotZoneUI() {
     var currentTab = getActiveTab();
+    var pivotZoneEl = document.getElementById('pivotZone');
     var list = document.getElementById('pivotColumnsList');
     var resetBtn = document.getElementById('pivotResetBtn');
     if (!list) return;
+
+    var anyTabHasPivots = Array.isArray(tabs) && tabs.some(function(t) {
+        return t && Array.isArray(t.pivotColumns) && t.pivotColumns.length > 0;
+    });
+
+    if (pivotZoneEl) {
+        if (activeTabId === 'planner_home' || !Array.isArray(tabs) || tabs.length === 0 || !anyTabHasPivots) {
+            pivotZoneEl.style.display = 'none';
+        } else {
+            pivotZoneEl.style.display = 'flex';
+        }
+    }
 
     var hasPivots = !!(currentTab && Array.isArray(currentTab.pivotColumns) && currentTab.pivotColumns.length > 0);
     if (resetBtn) {
@@ -8695,8 +8870,22 @@ if (emptyStateOpenBtn) emptyStateOpenBtn.addEventListener('click', function() { 
 
 function toggleEmptyState() {
     if (!emptyState) return;
-    if (tabs.length === 0) { emptyState.style.display = 'flex'; document.querySelector('.table-wrapper').style.display = 'none'; }
-    else { emptyState.style.display = 'none'; document.querySelector('.table-wrapper').style.display = 'block'; }
+    var plView = document.getElementById('plannerWorkspaceView');
+    if (activeTabId === 'planner_home') {
+        emptyState.style.display = 'none';
+        document.querySelector('.table-wrapper').style.display = 'none';
+        if (plView) plView.style.display = 'flex';
+        return;
+    }
+    if (plView) plView.style.display = 'none';
+    if (tabs.length === 0) {
+        emptyState.style.display = 'flex';
+        document.querySelector('.table-wrapper').style.display = 'none';
+        if (typeof renderTabsUI === 'function') renderTabsUI();
+    } else {
+        emptyState.style.display = 'none';
+        document.querySelector('.table-wrapper').style.display = 'block';
+    }
 }
 var originalFinishTabActivation = finishTabActivation;
 finishTabActivation = function(tab) { originalFinishTabActivation(tab); toggleEmptyState(); };
@@ -9048,12 +9237,13 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             topTaskBtn.title = 'Создать задачу по этой строке';
             topTaskBtn.addEventListener('click', function(e) {
                 e.stopPropagation();
+                var freshTab = getActiveTab() || activeTabTopTask;
                 if (typeof window.openPlannerTaskModal === 'function') {
                     window.openPlannerTaskModal({
                         mode: 'create_bound',
-                        tab: activeTabTopTask,
+                        tab: freshTab,
                         rowCells: rowCells,
-                        headers: headers
+                        headers: freshTab.tableHeaders || headers
                     });
                 }
             });
@@ -9186,12 +9376,13 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             addTaskFromRowBtn.textContent = '⏰ Задача';
             addTaskFromRowBtn.title = 'Создать задачу или напоминание по этой строке';
             addTaskFromRowBtn.addEventListener('click', function() {
+                var freshTab = getActiveTab() || activeTabForTask;
                 if (typeof window.openPlannerTaskModal === 'function') {
                     window.openPlannerTaskModal({
                         mode: 'create_bound',
-                        tab: activeTabForTask,
+                        tab: freshTab,
                         rowCells: rowCells,
-                        headers: headers
+                        headers: freshTab.tableHeaders || headers
                     });
                 }
             });
@@ -14270,18 +14461,14 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     }
 
     setTimeout(runDailyMorningWarmUp, 600);
-    (function scheduleNext7AMWarmUp() {
-        var now = new Date();
-        var next7AM = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 5, 0);
-        if (now >= next7AM) {
-            next7AM.setDate(next7AM.getDate() + 1);
-        }
-        var msUntil7AM = next7AM.getTime() - now.getTime();
-        setTimeout(function() {
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') {
             runDailyMorningWarmUp();
-            scheduleNext7AMWarmUp();
-        }, msUntil7AM);
-    })();
+        }
+    });
+    window.addEventListener('focus', function() {
+        runDailyMorningWarmUp();
+    });
 
     window.getTabActiveTasksCount = function(tabId) {
         var cnt = 0;
@@ -14304,6 +14491,18 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             }
         });
         savePlannerTasks();
+    };
+
+    window.syncPlannerTabName = function(tabId, newName) {
+        if (!tabId || !newName) return;
+        var changed = false;
+        plannerTasks.forEach(function(t) {
+            if (t && t.tabId === tabId && t.tabName !== newName) {
+                t.tabName = newName;
+                changed = true;
+            }
+        });
+        if (changed) savePlannerTasks();
     };
 
     function getAllActiveTasksCount() {
@@ -14341,10 +14540,11 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         if (sCont) sCont.style.display = 'none';
         var tblWrap = document.querySelector('.table-wrapper');
         if (tblWrap) tblWrap.style.display = 'none';
-        var pagBar = document.querySelector('.pagination-bar') || document.getElementById('paginationControls');
-        if (pagBar) pagBar.style.display = 'none';
-        var pvZone = document.getElementById('pivotDropZone');
+        var bPanel = document.getElementById('bottomPanel');
+        if (bPanel) bPanel.style.display = 'none';
+        var pvZone = document.getElementById('pivotZone');
         if (pvZone) pvZone.style.display = 'none';
+
 
         var gSearch = document.getElementById('globalSearchInput');
         if (gSearch) {
@@ -14435,7 +14635,9 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             showToast('Исходная вкладка сейчас не открыта');
             return;
         }
-        switchTab(targetTab.id);
+        if (typeof activateTab === 'function') {
+            activateTab(targetTab.id);
+        }
 
         setTimeout(function() {
             if (!targetTab._loaded || !Array.isArray(targetTab.globalRows)) {
@@ -14467,6 +14669,37 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 targetTab.globalSearchQuery = '';
                 if (targetTab.columnFilters) targetTab.columnFilters = {};
                 targetTab.currentFilteredRows = targetTab.globalRows.slice();
+            }
+
+            // Если на вкладке активен свод — автоматически раскрываем все уровни дерева, ведущие к найденной строке
+            if (Array.isArray(targetTab.pivotColumns) && targetTab.pivotColumns.length > 0) {
+                if (!Array.isArray(targetTab.expandedPaths)) targetTab.expandedPaths = [];
+                var curPath = 'root';
+                for (var lvl = 0; lvl < targetTab.pivotColumns.length; lvl++) {
+                    var pCol = targetTab.pivotColumns[lvl];
+                    var pVal = (foundRow[pCol] !== undefined && foundRow[pCol] !== '') ? String(foundRow[pCol]) : '(Пусто)';
+                    curPath += '/' + lvl + ':' + pVal;
+                    if (targetTab.expandedPaths.indexOf(curPath) === -1) {
+                        targetTab.expandedPaths.push(curPath);
+                    }
+                }
+                if (typeof renderTableData === 'function') renderTableData();
+                setTimeout(function() {
+                    var tbody = document.getElementById('tableBody');
+                    if (!tbody) return;
+                    var leafTrs = tbody.querySelectorAll('tr[data-leaf-row="1"]');
+                    for (var i = 0; i < leafTrs.length; i++) {
+                        var chk = leafTrs[i].querySelector('.leaf-chk');
+                        if (chk && targetTab.globalRows[chk._rowIdx] === foundRow) {
+                            leafTrs[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+                            leafTrs[i].classList.remove('row-flash-highlight');
+                            void leafTrs[i].offsetWidth;
+                            leafTrs[i].classList.add('row-flash-highlight');
+                            break;
+                        }
+                    }
+                }, 50);
+                return;
             }
 
             var idxInFiltered = targetTab.currentFilteredRows.indexOf(foundRow);
@@ -14861,13 +15094,53 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             var minRowPx = secCount > 15 ? 52 : (secCount > 6 ? 62 : 76);
             var titleFontSize = secCount > 15 ? '12px' : (secCount > 6 ? '12.5px' : '13.5px');
 
+            // Ограничиваем максимальную ширину одной невыбранной плашки, чтобы 1–2 задачи не растягивались на весь экран
+            var maxIdleSpan = secCount === 1
+                ? Math.max(minTileSpan, Math.round(gridColsTotal * 0.35))
+                : (secCount <= 3
+                    ? Math.max(minTileSpan, Math.round(gridColsTotal * 0.45))
+                    : Math.max(minTileSpan, Math.round(gridColsTotal * 0.65)));
+
             var tilesHtml = sectors.map(function(s) {
-                var cols = Math.max(minTileSpan, Math.min(gridColsTotal, Math.round((s.weight / totalW) * gridColsTotal)));
-                var rows = (secCount <= 10 && s.weight >= 8) ? 2 : 1;
-                var selCls = plannerUiState.selectedSector === s.name ? ' selected' : '';
+                var isSelected = (plannerUiState.selectedSector === s.name);
+                var cols = Math.max(minTileSpan, Math.min(maxIdleSpan, Math.round((s.weight / totalW) * gridColsTotal)));
+                var rows = (secCount >= 3 && secCount <= 10 && s.weight >= 8) ? 2 : 1;
+                if (isSelected) {
+                    var titleLen = (s.name || '').length;
+                    var subLen = (s.sampleF2 || '').length;
+                    // Учитываем, что 1 колонка 12-колоночной сетки вмещает ~13 символов заголовка или ~15 символов подзаголовка в 1 строку
+                    var charsPerCol = Math.max(10, Math.round(156 / gridColsTotal));
+                    var totalNeededCols = Math.ceil(titleLen / charsPerCol) + (subLen > 0 ? Math.ceil(subLen / (charsPerCol + 2)) : 0);
+
+                    // Ищем пару (bestCols, bestRows) с минимальной площадью (bestCols * bestRows),
+                    // ограничивая ширину максимум до 5/12 экрана (~42%), чтобы соседние плашки оставались на виду
+                    var maxAllowedCols = Math.max(minTileSpan, Math.min(gridColsTotal, Math.ceil(gridColsTotal * 0.45)));
+                    var maxAllowedRows = 3;
+                    var bestCols = cols;
+                    var bestRows = rows;
+                    var bestArea = Infinity;
+
+                    for (var rCand = rows; rCand <= maxAllowedRows; rCand++) {
+                        // В 1 строке высоты помещается до 2 текстовых строк, в 2 строках высоты — до 4 текстовых строк и т.д.
+                        var textLinesCapacity = rCand * 2;
+                        var neededColsForR = Math.ceil(totalNeededCols / textLinesCapacity);
+                        var cCand = Math.max(cols, Math.min(maxAllowedCols, neededColsForR));
+                        var area = cCand * rCand;
+                        if (area < bestArea) {
+                            bestArea = area;
+                            bestCols = cCand;
+                            bestRows = rCand;
+                        }
+                    }
+                    cols = bestCols;
+                    rows = bestRows;
+                }
+                var selCls = isSelected ? ' selected' : '';
                 var bgPrio = getPriorityColor(s.maxPrio);
                 var barHor = getHorizonColor(s.urgentHorizon);
                 var horMeta = getHorizonMeta(s.urgentHorizon);
+                var effectiveTitleSize = isSelected ? '13.5px' : titleFontSize;
+                var showSubText = isSelected ? !!s.sampleF2 : (secCount <= 15 && !!s.sampleF2);
 
                 var datePillHtml = '';
                 if (s.nearestDate) {
@@ -14880,10 +15153,10 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                     'style="grid-column: span ' + cols + '; grid-row: span ' + rows + '; background: linear-gradient(145deg, ' + bgPrio + ', color-mix(in srgb, ' + bgPrio + ' 74%, #000));">' +
                     '<div>' +
                         '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:5px;">' +
-                            '<div style="font-weight:700; font-size:' + titleFontSize + '; line-height:1.22; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSafe(s.name) + '</div>' +
+                            '<div class="pl-tm-title" style="font-weight:700; font-size:' + effectiveTitleSize + '; line-height:1.25; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSafe(s.name) + '</div>' +
                             datePillHtml +
                         '</div>' +
-                        (secCount <= 15 && s.sampleF2 ? '<div style="font-size:11px; opacity:0.88; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSafe(s.sampleF2) + '</div>' : '') +
+                        (showSubText ? '<div class="pl-tm-sub" style="font-size:11.5px; opacity:0.9; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSafe(s.sampleF2) + '</div>' : '') +
                     '</div>' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; opacity:0.96; margin-top:5px; gap:4px;">' +
                         '<span><b>' + s.count + '</b> зад. • ★<b>' + s.maxPrio + '</b></span>' +
@@ -14914,7 +15187,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                                 ? '<button type="button" class="pl-pill active" id="plClearSectorBtn">Сектор: ' + escapeHtmlSafe(plannerUiState.selectedSector) + ' ✕</button>'
                                 : '<span style="font-size:11.5px; opacity:0.7;">Кликните по блоку для отбора</span>') +
                         '</div>' +
-                        '<div class="pl-treemap-grid" style="grid-template-columns: repeat(' + gridColsTotal + ', 1fr); grid-auto-rows: minmax(' + minRowPx + 'px, 1fr);">' + (tilesHtml || '<div style="opacity:0.65; font-size:13px;">Активных задач нет — создайте задачу из таблицы (ПКМ / Shift + ЛКМ) или кнопкой «➕ Новая задача»</div>') + '</div>' +
+                        '<div class="pl-treemap-grid' + (plannerUiState.selectedSector ? ' has-selection' : '') + '" style="grid-template-columns: repeat(' + gridColsTotal + ', 1fr); grid-auto-rows: minmax(' + minRowPx + 'px, 1fr);">' + (tilesHtml || '<div style="opacity:0.65; font-size:13px;">Активных задач нет — создайте задачу из таблицы (ПКМ / Shift + ЛКМ) или кнопкой «➕ Новая задача»</div>') + '</div>' +
                     '</div>' +
                     '<div class="pl-box">' +
                         '<div style="font-weight:700; font-size:13px;">⚡ Фокус-список (' + rightTasks.length + ')</div>' +
@@ -15177,7 +15450,15 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             };
         });
 
+        // Переход по ключу в таблицу
+        view.querySelectorAll('[data-jump-task]').forEach(function(el) {
+            el.onclick = function(e) {
+                e.stopPropagation();
+                window.jumpToPlannerTaskRow(this.getAttribute('data-jump-task'));
+            };
+        });
     }
+
 
         // ==========================================================================
     // МОДУЛЬ ПЛАНИРОВЩИКА-НАПОМИНАТОРА (ЧАСТЬ 2Б-2: МОДАЛЬНОЕ ОКНО ЗАДАЧИ)
@@ -15260,7 +15541,12 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         var keyBarHtml = '';
         if (draft.rowSnapshot && draft.tabId) {
             var snapCols = Object.keys(draft.rowSnapshot);
-            var activeKeyCol = curSchema.keyCol || snapCols[0] || '';
+            var activeKeyCol = (curSchema.keyCol && draft.rowSnapshot.hasOwnProperty(curSchema.keyCol))
+                ? curSchema.keyCol
+                : (snapCols[0] || '');
+            if (activeKeyCol && !isEdit) {
+                draft.keyValue = String(draft.rowSnapshot[activeKeyCol] || '').trim();
+            }
             var keyOptsHtml = snapCols.map(function(colName) {
                 return '<option value="' + escapeHtmlSafe(colName) + '" ' + (colName === activeKeyCol ? 'selected' : '') + '>' + escapeHtmlSafe(colName) + '</option>';
             }).join('');
@@ -15416,15 +15702,18 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 boxEl.querySelectorAll('.pl-sug-item').forEach(function(itemEl) {
                     itemEl.onmouseenter = function() { this.style.background = 'var(--btn-hover)'; };
                     itemEl.onmouseleave = function() { this.style.background = ''; };
-                    itemEl.onmousedown = function(ev) {
+                    var applyPick = function(ev) {
                         ev.preventDefault();
-                        var pickedCol = this.getAttribute('data-col');
-                        var pickedVal = this.getAttribute('data-val');
+                        ev.stopPropagation();
+                        var pickedCol = itemEl.getAttribute('data-col');
+                        var pickedVal = itemEl.getAttribute('data-val');
                         inpEl.value = pickedVal;
                         if (lblEl) lblEl.textContent = prefixText + ' • ' + pickedCol;
                         rememberTabColumnChoice(schemaProp, pickedCol);
                         boxEl.style.display = 'none';
                     };
+                    itemEl.onmousedown = applyPick;
+                    itemEl.onclick = applyPick;
                 });
             }
 
@@ -15437,7 +15726,17 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             });
             inpEl.addEventListener('input', function() { renderSuggestions(this.value); });
             inpEl.addEventListener('blur', function() {
-                setTimeout(function() { boxEl.style.display = 'none'; }, 140);
+                // Если пользователь ввёл имя столбца текстом и ушёл из поля — автоматически подставим значение этой ячейки и запомним столбец
+                var typedLower = inpEl.value.trim().toLowerCase();
+                if (typedLower) {
+                    var exactColMatch = entries.find(function(it) { return it.col.toLowerCase() === typedLower; });
+                    if (exactColMatch) {
+                        inpEl.value = exactColMatch.val;
+                        if (lblEl) lblEl.textContent = prefixText + ' • ' + exactColMatch.col;
+                        rememberTabColumnChoice(schemaProp, exactColMatch.col);
+                    }
+                }
+                setTimeout(function() { boxEl.style.display = 'none'; }, 160);
             });
         }
 
@@ -15661,7 +15960,179 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         setTimeout(function() { modal.querySelector('#plTaskTitleInp').focus(); }, 20);
     };
 
-        window.openPlannerBackupModal = function() {
+        function csvbBytesToBase64(bytes) {
+        var bin = '';
+        var chunk = 0x8000;
+        for (var i = 0; i < bytes.length; i += chunk) {
+            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+    }
+
+    function csvbBase64ToBytes(b64) {
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+    }
+
+    async function csvbCompressText(jsonStr) {
+        var rawBytes = new TextEncoder().encode(jsonStr);
+        if (typeof CompressionStream === 'function') {
+            var stream = new Blob([rawBytes]).stream().pipeThrough(new CompressionStream('gzip'));
+            var ab = await new Response(stream).arrayBuffer();
+            return { bytes: new Uint8Array(ab), compressed: true };
+        }
+        return { bytes: rawBytes, compressed: false };
+    }
+
+    async function csvbDecompressToText(bytes, isCompressed) {
+        if (isCompressed && typeof DecompressionStream === 'function') {
+            var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+            return await new Response(stream).text();
+        }
+        return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    async function csvbDeriveAesKey(password, saltBytes, iterations) {
+        var keyMaterial = await window.crypto.subtle.importKey(
+            'raw',
+            new TextEncoder().encode(password),
+            { name: 'PBKDF2' },
+            false,
+            ['deriveKey']
+        );
+        return await window.crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: saltBytes, iterations: iterations, hash: 'SHA-256' },
+            keyMaterial,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['encrypt', 'decrypt']
+        );
+    }
+
+    async function encryptPayloadToCsvbContainer(payloadObj, passwordStr) {
+        if (!window.crypto || !window.crypto.subtle) {
+            throw new Error('Браузер заблокировал WebCrypto API (откройте файл в Chrome или Edge)');
+        }
+        var packed = await csvbCompressText(JSON.stringify(payloadObj));
+        var iterations = 250000;
+        var salt = window.crypto.getRandomValues(new Uint8Array(16));
+        var iv = window.crypto.getRandomValues(new Uint8Array(12));
+        var aesKey = await csvbDeriveAesKey(passwordStr, salt, iterations);
+        var cipherBuf = await window.crypto.subtle.encrypt(
+            { name: 'AES-GCM', iv: iv },
+            aesKey,
+            packed.bytes
+        );
+        return {
+            format: 'CSVB_ENCRYPTED_CONTAINER',
+            version: 1,
+            kdf: 'PBKDF2-SHA256',
+            cipher: 'AES-256-GCM',
+            iterations: iterations,
+            compressed: packed.compressed,
+            salt: csvbBytesToBase64(salt),
+            iv: csvbBytesToBase64(iv),
+            payload: csvbBytesToBase64(new Uint8Array(cipherBuf))
+        };
+    }
+
+    window.askCsvbPasswordModal = function(opts) {
+        return new Promise(function(resolve) {
+            var isCreate = (opts && opts.mode === 'create');
+            var overlay = document.createElement('div');
+            overlay.className = 'refresh-warn-overlay';
+            overlay.style.display = 'flex';
+            overlay.style.zIndex = '13500';
+
+            var modal = document.createElement('div');
+            modal.className = 'refresh-warn-modal';
+            modal.style.width = '390px';
+
+            var rndSuffix = Math.random().toString(36).slice(2, 8);
+            modal.innerHTML =
+                '<div class="refresh-warn-title">' +
+                    '<span>' + (isCreate ? '🔐 Задайте пароль для бэкапа (.csvb)' : '🔐 Введите пароль от бэкапа') + '</span>' +
+                    '<button type="button" class="refresh-warn-close" id="csvbPwdX">✕</button>' +
+                '</div>' +
+                '<div style="font-size:12px; opacity:0.85; margin-bottom:10px;">' +
+                    (isCreate
+                        ? 'Файл будет сжат (Gzip) и зашифрован по стандарту <b>AES-256</b>. Без этого пароля открыть архив будет невозможно.'
+                        : ('Файл: <b>' + escapeHtmlSafe((opts && opts.fileName) || 'бэкап') + '</b>')) +
+                '</div>' +
+                '<div style="display:flex; flex-direction:column; gap:8px;">' +
+                    '<div style="display:flex; align-items:center; gap:5px;">' +
+                        '<input type="text" id="csvbPwdMain" name="csvb_key_' + rndSuffix + '" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Введите пароль..." style="flex:1; padding:6px 9px; font-size:13px; -webkit-text-security:disc;">' +
+                        '<button type="button" class="compact-page-btn" id="csvbPwdEye" title="Показать / скрыть пароль" style="padding:5px 8px;">👁️</button>' +
+                    '</div>' +
+                    (isCreate
+                        ? '<input type="text" id="csvbPwdConfirm" name="csvb_confirm_' + rndSuffix + '" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Повторите пароль..." style="width:100%; padding:6px 9px; font-size:13px; -webkit-text-security:disc;">'
+                        : '') +
+                    '<div id="csvbPwdErr" style="display:' + ((opts && opts.errorMsg) ? 'block' : 'none') + '; font-size:12px; color:#e03131; font-weight:600;">' +
+                        escapeHtmlSafe((opts && opts.errorMsg) || '') +
+                    '</div>' +
+                '</div>' +
+                '<div class="refresh-warn-actions" style="justify-content:flex-end; gap:8px; margin-top:14px;">' +
+                    '<button type="button" class="compact-page-btn" id="csvbPwdCancel">Отмена</button>' +
+                    '<button type="button" class="compact-page-btn" id="csvbPwdOk" style="background:var(--btn-primary-bg); color:var(--btn-primary-text); font-weight:600;">' +
+                        (isCreate ? 'Зашифровать и скачать .csvb' : 'Расшифровать и открыть') +
+                    '</button>' +
+                '</div>';
+
+            var inpMain = modal.querySelector('#csvbPwdMain');
+            var inpConfirm = modal.querySelector('#csvbPwdConfirm');
+            var errEl = modal.querySelector('#csvbPwdErr');
+            var eyeBtn = modal.querySelector('#csvbPwdEye');
+            var isPwdMasked = true;
+
+            eyeBtn.onclick = function() {
+                isPwdMasked = !isPwdMasked;
+                var secVal = isPwdMasked ? 'disc' : 'none';
+                inpMain.style.webkitTextSecurity = secVal;
+                if (inpConfirm) inpConfirm.style.webkitTextSecurity = secVal;
+            };
+
+            function closeDialog(val) {
+                document.removeEventListener('keydown', onKey);
+                overlay.remove();
+                resolve(val);
+            }
+
+            function submitPwd() {
+                var p1 = inpMain.value;
+                if (!p1) {
+                    errEl.textContent = 'Пароль обязателен — введите пароль';
+                    errEl.style.display = 'block';
+                    inpMain.focus();
+                    return;
+                }
+                if (isCreate && inpConfirm && p1 !== inpConfirm.value) {
+                    errEl.textContent = 'Пароли не совпадают — проверьте ввод';
+                    errEl.style.display = 'block';
+                    inpConfirm.focus();
+                    return;
+                }
+                closeDialog(p1);
+            }
+
+            function onKey(ev) {
+                if (ev.key === 'Escape') { ev.preventDefault(); closeDialog(null); }
+                else if (ev.key === 'Enter') { ev.preventDefault(); submitPwd(); }
+            }
+
+            modal.querySelector('#csvbPwdX').onclick = function() { closeDialog(null); };
+            modal.querySelector('#csvbPwdCancel').onclick = function() { closeDialog(null); };
+            modal.querySelector('#csvbPwdOk').onclick = submitPwd;
+            document.addEventListener('keydown', onKey);
+
+            overlay.appendChild(modal);
+            document.body.appendChild(overlay);
+            setTimeout(function() { inpMain.focus(); }, 20);
+        });
+    };
+
+    window.openPlannerBackupModal = function() {
         var overlay = document.createElement('div');
         overlay.className = 'refresh-warn-overlay';
         overlay.style.display = 'flex';
@@ -15688,21 +16159,21 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             '<div class="refresh-warn-title"><span>💾 Бэкап и перенос Планировщика</span><button type="button" class="refresh-warn-close" id="plBkClose">✕</button></div>' +
             '<div style="display:flex; flex-direction:column; gap:11px;">' +
                 '<div style="padding:9px 10px; border-radius:7px; background:var(--bg-color); border:1px solid var(--panel-border);">' +
-                    '<div style="font-weight:700; font-size:12.5px; margin-bottom:5px;">1. Экспорт для переноса или отката</div>' +
+                    '<div style="font-weight:700; font-size:12.5px; margin-bottom:5px;">1. Защищённый экспорт с паролем (.csvb)</div>' +
                     '<div style="display:flex; flex-direction:column; gap:5px; font-size:11.5px; margin-bottom:8px;">' +
-                        '<label style="cursor:pointer; display:flex; align-items:center; gap:6px;"><input type="radio" name="plBkExportPack" value="bundle" checked> <b>📦 Одним файлом (.json)</b> — задачи + настройки + связанные таблицы (' + lockedTabs.length + ' вкл.)</label>' +
-                        '<label style="cursor:pointer; display:flex; align-items:center; gap:6px;"><input type="radio" name="plBkExportPack" value="tasks_only"> <b>📄 Только задачи и настройки (.json)</b> — без вшитых таблиц (лёгкий файл)</label>' +
+                        '<label style="cursor:pointer; display:flex; align-items:center; gap:6px;"><input type="radio" name="plBkExportPack" value="bundle" checked> <b>📦 Одним файлом (.csvb)</b> — задачи + настройки + таблицы (' + lockedTabs.length + ' вкл.)</label>' +
+                        '<label style="cursor:pointer; display:flex; align-items:center; gap:6px;"><input type="radio" name="plBkExportPack" value="tasks_only"> <b>📄 Только задачи и настройки (.csvb)</b> — без вшитых таблиц</label>' +
                     '</div>' +
-                    '<button type="button" class="compact-page-btn" id="plBkExportJsonBtn" style="background:var(--btn-primary-bg); color:var(--btn-primary-text); font-weight:600; width:100%; padding:7px;">⬇️ Скачать бэкап (.json)</button>' +
+                    '<button type="button" class="compact-page-btn" id="plBkExportJsonBtn" style="background:var(--btn-primary-bg); color:var(--btn-primary-text); font-weight:600; width:100%; padding:7px;">🔐 Задать пароль и скачать бэкап (.csvb)</button>' +
                 '</div>' +
                 '<div style="padding:9px 10px; border-radius:7px; background:var(--bg-color); border:1px solid var(--panel-border);">' +
-                    '<div style="font-weight:700; font-size:12.5px; margin-bottom:4px;">2. Восстановление / импорт из файла (.json)</div>' +
+                    '<div style="font-weight:700; font-size:12.5px; margin-bottom:4px;">2. Восстановление / импорт из файла (.csvb / .json)</div>' +
                     '<div style="display:flex; align-items:center; gap:12px; font-size:11.5px; margin-bottom:8px;">' +
                         '<label style="cursor:pointer;"><input type="radio" name="plBkMode" value="replace" checked> Заменить текущие</label>' +
                         '<label style="cursor:pointer;"><input type="radio" name="plBkMode" value="merge"> Добавить к текущим</label>' +
                     '</div>' +
-                    '<input type="file" id="plBkImportFileInp" accept=".json,application/json" style="display:none;">' +
-                    '<button type="button" class="compact-page-btn" id="plBkImportJsonBtn" style="width:100%; padding:7px; font-weight:600;">⬆️ Загрузить бэкап (.json)</button>' +
+                    '<input type="file" id="plBkImportFileInp" accept=".csvb,.json,application/json" style="display:none;">' +
+                    '<button type="button" class="compact-page-btn" id="plBkImportJsonBtn" style="width:100%; padding:7px; font-weight:600;">⬆️ Загрузить бэкап (.csvb / .json)</button>' +
                 '</div>' +
                 '<details style="font-size:12px;">' +
                     '<summary style="cursor:pointer; font-weight:700;">3. Скачать таблицы под замком 🔒 отдельными CSV (' + lockedTabs.length + ')</summary>' +
@@ -15713,51 +16184,95 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         modal.querySelector('#plBkClose').onclick = function() { overlay.remove(); };
 
         modal.querySelector('#plBkExportJsonBtn').onclick = async function() {
-            var packEl = modal.querySelector('input[name="plBkExportPack"]:checked');
-            var isBundle = !packEl || packEl.value === 'bundle';
-            var bundledTabs = [];
+            var password = await window.askCsvbPasswordModal({ mode: 'create' });
+            if (!password) return;
 
-            if (isBundle && lockedTabs.length > 0) {
-                for (var i = 0; i < lockedTabs.length; i++) {
-                    var lt = lockedTabs[i];
-                    if ((!lt._loaded || !Array.isArray(lt.globalRows)) && typeof ensureTabLoaded === 'function') {
-                        await ensureTabLoaded(lt);
-                    }
-                    if (Array.isArray(lt.globalRows)) {
-                        bundledTabs.push({
-                            oldId: lt.id,
-                            name: lt.name,
-                            delimiter: lt.delimiter || ';',
-                            headers: lt.tableHeaders || [],
-                            originalHeaders: lt.originalHeaders || lt.tableHeaders || [],
-                            rows: lt.globalRows
-                        });
+            var exportBtn = this;
+            exportBtn.disabled = true;
+            var oldBtnTxt = exportBtn.textContent;
+            exportBtn.textContent = '⏳ Упаковка...';
+            var stageBar = ProgressRunner.startStage('📦 Создание защищённого бэкапа (.csvb)', 300);
+
+            try {
+                await stageBar.update(10, 'Сбор задач и настроек...');
+                var packEl = modal.querySelector('input[name="plBkExportPack"]:checked');
+                var isBundle = !packEl || packEl.value === 'bundle';
+                var bundledTabs = [];
+
+                if (isBundle && lockedTabs.length > 0) {
+                    for (var i = 0; i < lockedTabs.length; i++) {
+                        var lt = lockedTabs[i];
+                        var pctTab = 15 + Math.round((i / lockedTabs.length) * 35);
+                        await stageBar.update(pctTab, 'Подготовка таблицы ' + (i + 1) + ' из ' + lockedTabs.length + ': «' + lt.name + '»');
+
+                        var rowsForExport = Array.isArray(lt.globalRows) ? lt.globalRows : null;
+                        if (!rowsForExport && typeof getTabRawLinesFromDiskOrMemory === 'function') {
+                            var rawLines = await getTabRawLinesFromDiskOrMemory(lt);
+                            if (Array.isArray(rawLines) && rawLines.length > 0) {
+                                var dlm = lt.delimiter || ';';
+                                var visH = (Array.isArray(lt.tableHeaders) && lt.tableHeaders.length > 0) ? lt.tableHeaders : (lt.originalHeaders || []);
+                                var origH = (Array.isArray(lt.originalHeaders) && lt.originalHeaders.length > 0) ? lt.originalHeaders : visH;
+                                var cMap = visH.map(function(h, pIdx) {
+                                    var ex = origH.indexOf(h);
+                                    return ex !== -1 ? ex : pIdx;
+                                });
+                                rowsForExport = [];
+                                for (var r = 0; r < rawLines.length; r++) {
+                                    var pRow = parseCSVLine(rawLines[r], dlm);
+                                    var cells = cMap.map(function(ci) { return (ci >= 0 && pRow[ci] !== undefined) ? pRow[ci] : ''; });
+                                    if (cells.length > 0 && cells.some(function(c) { return c !== ''; })) rowsForExport.push(cells);
+                                }
+                            }
+                        }
+                        if (Array.isArray(rowsForExport)) {
+                            var exportedHeaders = Array.isArray(lt.tableHeaders) ? lt.tableHeaders.slice() : [];
+                            bundledTabs.push({
+                                oldId: lt.id,
+                                name: lt.name,
+                                delimiter: lt.delimiter || ';',
+                                headers: exportedHeaders,
+                                originalHeaders: exportedHeaders.slice(),
+                                rows: rowsForExport
+                            });
+                        }
                     }
                 }
-            }
 
-            var payload = {
-                app: 'CSV_Viewer_Planner_Backup',
-                version: 2,
-                packType: isBundle ? 'bundle' : 'tasks_only',
-                exportedAt: new Date().toISOString(),
-                tasks: plannerTasks,
-                schemas: plannerTabSchemas,
-                colors: plannerColors,
-                bundledTabs: bundledTabs
-            };
-            var blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = (isBundle && bundledTabs.length > 0 ? 'planner_full_bundle_' : 'planner_backup_') + getLocalTodayIso() + '.json';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
-            showToast(isBundle && bundledTabs.length > 0
-                ? ('Полный пакет скачан (вкладок: ' + bundledTabs.length + ', задач: ' + plannerTasks.length + ')')
-                : ('Бэкап задач скачан (' + plannerTasks.length + ' шт.)'));
+                await stageBar.update(55, 'Сжатие Gzip и формирование пакета...');
+                var payload = {
+                    app: 'CSV_Viewer_Planner_Backup',
+                    version: 2,
+                    packType: isBundle ? 'bundle' : 'tasks_only',
+                    exportedAt: new Date().toISOString(),
+                    tasks: plannerTasks,
+                    schemas: plannerTabSchemas,
+                    colors: plannerColors,
+                    bundledTabs: bundledTabs
+                };
+
+                await stageBar.update(75, 'Шифрование AES-256-GCM (PBKDF2)...');
+                var containerObj = await encryptPayloadToCsvbContainer(payload, password);
+
+                await stageBar.update(95, 'Формирование файла для скачивания...');
+                var blob = new Blob([JSON.stringify(containerObj)], { type: 'application/octet-stream' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = (isBundle && bundledTabs.length > 0 ? 'planner_full_' : 'planner_tasks_') + getLocalTodayIso() + '.csvb';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+
+                var sizeKb = (blob.size / 1024).toFixed(1);
+                showToast('🔐 Зашифрованный бэкап .csvb скачан (' + sizeKb + ' КБ)');
+            } catch (err) {
+                showToast('Ошибка при создании .csvb: ' + (err && err.message ? err.message : 'неизвестная'));
+            } finally {
+                stageBar.done();
+                exportBtn.disabled = false;
+                exportBtn.textContent = oldBtnTxt;
+            }
         };
 
         modal.querySelectorAll('.pl-dl-locked-csv').forEach(function(btn) {
@@ -15811,40 +16326,99 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             importMode = importMode || 'replace';
 
             var reader = new FileReader();
-            reader.onload = function(ev) {
+            reader.onload = async function(ev) {
+                var stageBar = null;
                 try {
-                    var data = JSON.parse(ev.target.result);
+                    var rawParsed = JSON.parse(ev.target.result);
+                    var data = rawParsed;
+
+                    // Если это зашифрованный контейнер .csvb — запрашиваем обязательный пароль
+                    if (rawParsed && rawParsed.format === 'CSVB_ENCRYPTED_CONTAINER') {
+                        if (!window.crypto || !window.crypto.subtle) {
+                            showToast('Браузер заблокировал WebCrypto API (откройте в Chrome или Edge)');
+                            resolve(false);
+                            return;
+                        }
+                        var errText = '';
+                        var decryptedData = null;
+                        while (!decryptedData) {
+                            var pwd = await window.askCsvbPasswordModal({
+                                mode: 'open',
+                                fileName: file.name,
+                                errorMsg: errText
+                            });
+                            if (!pwd) {
+                                resolve(false);
+                                return;
+                            }
+                            stageBar = ProgressRunner.startStage('🔓 Открытие защищённого бэкапа (.csvb)', 300);
+                            await stageBar.update(20, 'Проверка ключа и расшифровка AES-256...');
+                            try {
+                                var saltBytes = csvbBase64ToBytes(rawParsed.salt);
+                                var ivBytes = csvbBase64ToBytes(rawParsed.iv);
+                                var cipherBytes = csvbBase64ToBytes(rawParsed.payload);
+                                var aesKey = await csvbDeriveAesKey(pwd, saltBytes, rawParsed.iterations || 250000);
+                                var plainBuf = await window.crypto.subtle.decrypt(
+                                    { name: 'AES-GCM', iv: ivBytes },
+                                    aesKey,
+                                    cipherBytes
+                                );
+                                await stageBar.update(50, 'Распаковка архива Gzip...');
+                                var jsonStr = await csvbDecompressToText(new Uint8Array(plainBuf), !!rawParsed.compressed);
+                                decryptedData = JSON.parse(jsonStr);
+                            } catch (decErr) {
+                                if (stageBar) { stageBar.done(); stageBar = null; }
+                                errText = 'Неверный пароль или файл повреждён — попробуйте ещё раз';
+                            }
+                        }
+                        data = decryptedData;
+                    } else {
+                        stageBar = ProgressRunner.startStage('📂 Загрузка бэкапа Планировщика', 300);
+                        await stageBar.update(35, 'Разбор структуры файла...');
+                    }
+
                     if (!data || !Array.isArray(data.tasks)) {
-                        showToast('Этот JSON не является бэкапом Планировщика');
+                        if (stageBar) stageBar.done();
+                        showToast('Этот файл не является бэкапом Планировщика');
                         resolve(false);
                         return;
                     }
 
-                    var tabsByName = {};
-                    (tabs || []).forEach(function(tb) {
-                        if (tb && tb.name) tabsByName[tb.name.toLowerCase()] = tb;
-                    });
+                    if (stageBar) {
+                        await stageBar.update(75, 'Восстановление вкладок и задач...');
+                    }
 
+                    var tabsByName = {};
+                    function registerTabLookup(tb) {
+                        if (tb && tb.name) tabsByName[tb.name.toLowerCase()] = tb;
+                    }
+                    (tabs || []).forEach(registerTabLookup);
+
+                    var oldIdToNewId = {};
                     var restoredTabsCount = 0;
                     if (Array.isArray(data.bundledTabs) && data.bundledTabs.length > 0) {
                         for (var btIdx = 0; btIdx < data.bundledTabs.length; btIdx++) {
                             var bt = data.bundledTabs[btIdx];
                             if (!bt || !bt.name || !Array.isArray(bt.rows)) continue;
                             var existingTab = tabsByName[bt.name.toLowerCase()];
-                            if (!existingTab) {
+                            if (existingTab) {
+                                if (bt.oldId) oldIdToNewId[bt.oldId] = existingTab.id;
+                                registerTabLookup(existingTab);
+                            } else {
+                                var cleanHeaders = Array.isArray(bt.headers) ? bt.headers.slice() : [];
                                 var newTabObj = {
                                     id: 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
                                     name: bt.name,
                                     delimiter: bt.delimiter || ';',
-                                    originalHeaders: Array.isArray(bt.originalHeaders) ? bt.originalHeaders.slice() : (bt.headers || []).slice(),
-                                    tableHeaders: Array.isArray(bt.headers) ? bt.headers.slice() : [],
+                                    originalHeaders: cleanHeaders.slice(),
+                                    tableHeaders: cleanHeaders,
                                     globalRows: bt.rows,
                                     currentFilteredRows: bt.rows.slice(),
-                                    columnFilters: {},
+                                    columnFilters: [],
                                     globalSearchQuery: '',
                                     currentPage: 1,
                                     pageSize: 50,
-                                    filtersVisible: true,
+                                    filtersVisible: false,
                                     pivotColumns: [],
                                     hiddenColumns: [],
                                     _loaded: true,
@@ -15853,9 +16427,25 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                                 if (typeof getDataSizeMB === 'function') {
                                     newTabObj._cachedRamMB = parseFloat(getDataSizeMB(bt.rows)) || 0;
                                 }
+                                var gzBlobForNewTab = null;
+                                if (typeof compressLinesToGzip === 'function') {
+                                    var dlm2 = bt.delimiter || ';';
+                                    var csvLinesForGz = bt.rows.map(function(row) {
+                                        return row.map(function(cell) {
+                                            var s = String(cell === undefined || cell === null ? '' : cell);
+                                            return (s.indexOf(dlm2) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                                                ? '"' + s.replace(/"/g, '""') + '"' : s;
+                                        }).join(dlm2);
+                                    });
+                                    gzBlobForNewTab = await compressLinesToGzip(csvLinesForGz);
+                                    if (gzBlobForNewTab) {
+                                        newTabObj.cacheSizeMB = (gzBlobForNewTab.size / (1024 * 1024)).toFixed(2);
+                                    }
+                                }
                                 tabs.push(newTabObj);
-                                tabsByName[bt.name.toLowerCase()] = newTabObj;
-                                if (typeof saveTabToDB === 'function') saveTabToDB(newTabObj);
+                                registerTabLookup(newTabObj);
+                                if (bt.oldId) oldIdToNewId[bt.oldId] = newTabObj.id;
+                                if (typeof saveTabToDB === 'function') await saveTabToDB(newTabObj, gzBlobForNewTab);
                                 restoredTabsCount++;
                             }
                         }
@@ -15863,12 +16453,13 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
                     var importedTasks = data.tasks.map(function(tk) {
                         var copy = JSON.parse(JSON.stringify(tk));
-                        if (copy.tabName) {
-                            var matchedTab = tabsByName[copy.tabName.toLowerCase()];
-                            if (matchedTab) {
-                                copy.tabId = matchedTab.id;
-                                if (copy.type === 'snapshot' && copy.keyValue) copy.type = 'bound';
-                            }
+                        var matchedTab = (copy.tabId && oldIdToNewId[copy.tabId])
+                            ? (tabs || []).find(function(x) { return x.id === oldIdToNewId[copy.tabId]; })
+                            : (copy.tabName ? tabsByName[copy.tabName.toLowerCase()] : null);
+                        if (matchedTab) {
+                            copy.tabId = matchedTab.id;
+                            copy.tabName = matchedTab.name;
+                            if (copy.type === 'snapshot' && copy.keyValue) copy.type = 'bound';
                         }
                         return copy;
                     });
@@ -15909,11 +16500,13 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                     if (typeof window.activatePlannerTab === 'function') {
                         window.activatePlannerTab();
                     }
+                    if (stageBar) stageBar.done();
                     var msg = 'Импортировано задач: ' + importedTasks.length + (restoredTabsCount > 0 ? (' (развёрнуто вкладок: ' + restoredTabsCount + ')') : '');
                     showToast(msg);
                     resolve(true);
                 } catch (err) {
-                    showToast('Ошибка чтения JSON-файла бэкапа');
+                    if (stageBar) stageBar.done();
+                    showToast('Ошибка чтения файла бэкапа');
                     resolve(false);
                 }
             };
@@ -15921,9 +16514,197 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         });
     };
 
+    // Экспорт отдельной вкладки в сжатый и зашифрованный архив .csvt
+    window.exportTabToEncryptedCsvt = async function(tabId) {
+        var targetTab = (tabs || []).find(function(t) { return t.id === tabId; });
+        if (!targetTab) return;
 
+        var password = await window.askCsvbPasswordModal({ mode: 'create' });
+        if (!password) return;
 
+        var stageBar = ProgressRunner.startStage('🔐 Архивация таблицы «' + targetTab.name + '»', 300);
+        try {
+            await stageBar.update(15, 'Чтение данных таблицы...');
+            var rowsForExport = Array.isArray(targetTab.globalRows) ? targetTab.globalRows : null;
+            if (!rowsForExport && typeof getTabRawLinesFromDiskOrMemory === 'function') {
+                var rawLines = await getTabRawLinesFromDiskOrMemory(targetTab);
+                if (Array.isArray(rawLines) && rawLines.length > 0) {
+                    var dlm = targetTab.delimiter || ';';
+                    var visH = (Array.isArray(targetTab.tableHeaders) && targetTab.tableHeaders.length > 0) ? targetTab.tableHeaders : (targetTab.originalHeaders || []);
+                    var origH = (Array.isArray(targetTab.originalHeaders) && targetTab.originalHeaders.length > 0) ? targetTab.originalHeaders : visH;
+                    var cMap = visH.map(function(h, pIdx) {
+                        var ex = origH.indexOf(h);
+                        return ex !== -1 ? ex : pIdx;
+                    });
+                    rowsForExport = [];
+                    for (var r = 0; r < rawLines.length; r++) {
+                        var pRow = parseCSVLine(rawLines[r], dlm);
+                        var cells = cMap.map(function(ci) { return (ci >= 0 && pRow[ci] !== undefined) ? pRow[ci] : ''; });
+                        if (cells.length > 0 && cells.some(function(c) { return c !== ''; })) rowsForExport.push(cells);
+                    }
+                }
+            }
 
+            if (!Array.isArray(rowsForExport) || rowsForExport.length === 0) {
+                showToast('Таблица пуста — нечего архивировать');
+                return;
+            }
+
+            await stageBar.update(45, 'Сжатие Gzip...');
+            var exportedHeaders = Array.isArray(targetTab.tableHeaders) ? targetTab.tableHeaders.slice() : [];
+            var tablePayload = {
+                app: 'CSV_Viewer_Encrypted_Table',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                name: targetTab.name,
+                delimiter: targetTab.delimiter || ';',
+                headers: exportedHeaders,
+                rows: rowsForExport
+            };
+
+            await stageBar.update(75, 'Шифрование AES-256-GCM...');
+            var containerObj = await encryptPayloadToCsvbContainer(tablePayload, password);
+            containerObj.kind = 'SINGLE_TABLE';
+
+            await stageBar.update(95, 'Формирование файла .csvt...');
+            var blob = new Blob([JSON.stringify(containerObj)], { type: 'application/octet-stream' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            var safeBaseName = (targetTab.name || 'table').replace(/\.(csv|csvt|csvb|json)$/i, '');
+            a.download = safeBaseName + '.csvt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+
+            var sizeKb = (blob.size / 1024).toFixed(1);
+            showToast('🔐 Таблица зашифрована и скачана (' + sizeKb + ' КБ)');
+        } catch (err) {
+            showToast('Ошибка архивации таблицы: ' + (err && err.message ? err.message : 'неизвестная'));
+        } finally {
+            stageBar.done();
+        }
+    };
+
+    // Открытие отдельной зашифрованной таблицы .csvt (кнопкой или Drag & Drop)
+    window.importEncryptedTableFromFile = function(file) {
+        return new Promise(function(resolve) {
+            if (!file) { resolve(false); return; }
+            var reader = new FileReader();
+            reader.onload = async function(ev) {
+                var stageBar = null;
+                try {
+                    var rawParsed = JSON.parse(ev.target.result);
+                    if (!rawParsed || rawParsed.format !== 'CSVB_ENCRYPTED_CONTAINER') {
+                        showToast('Неверный формат архива .csvt');
+                        resolve(false);
+                        return;
+                    }
+                    if (!window.crypto || !window.crypto.subtle) {
+                        showToast('Браузер заблокировал WebCrypto API (откройте в Chrome или Edge)');
+                        resolve(false);
+                        return;
+                    }
+
+                    var errText = '';
+                    var tableData = null;
+                    while (!tableData) {
+                        var pwd = await window.askCsvbPasswordModal({
+                            mode: 'open',
+                            fileName: file.name,
+                            errorMsg: errText
+                        });
+                        if (!pwd) {
+                            resolve(false);
+                            return;
+                        }
+                        stageBar = ProgressRunner.startStage('🔓 Расшифровка таблицы (.csvt)', 300);
+                        await stageBar.update(25, 'Проверка пароля и расшифровка AES-256...');
+                        try {
+                            var saltBytes = csvbBase64ToBytes(rawParsed.salt);
+                            var ivBytes = csvbBase64ToBytes(rawParsed.iv);
+                            var cipherBytes = csvbBase64ToBytes(rawParsed.payload);
+                            var aesKey = await csvbDeriveAesKey(pwd, saltBytes, rawParsed.iterations || 250000);
+                            var plainBuf = await window.crypto.subtle.decrypt(
+                                { name: 'AES-GCM', iv: ivBytes },
+                                aesKey,
+                                cipherBytes
+                            );
+                            await stageBar.update(60, 'Распаковка архива Gzip...');
+                            var jsonStr = await csvbDecompressToText(new Uint8Array(plainBuf), !!rawParsed.compressed);
+                            tableData = JSON.parse(jsonStr);
+                        } catch (decErr) {
+                            if (stageBar) { stageBar.done(); stageBar = null; }
+                            errText = 'Неверный пароль или файл повреждён — попробуйте ещё раз';
+                        }
+                    }
+
+                    if (!tableData || !Array.isArray(tableData.headers) || !Array.isArray(tableData.rows)) {
+                        if (stageBar) stageBar.done();
+                        showToast('Внутри архива нет корректной таблицы');
+                        resolve(false);
+                        return;
+                    }
+
+                    if (stageBar) await stageBar.update(85, 'Открытие вкладки...');
+
+                    var cleanHeaders = tableData.headers.slice();
+                    var newTabId = 'tab_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                    var tabTitle = tableData.name || file.name.replace(/\.csvt$/i, '.csv');
+                    var dlm = tableData.delimiter || ';';
+
+                    var newTabObj = {
+                        id: newTabId,
+                        name: tabTitle,
+                        delimiter: dlm,
+                        originalHeaders: cleanHeaders.slice(),
+                        tableHeaders: cleanHeaders,
+                        globalRows: tableData.rows,
+                        currentFilteredRows: tableData.rows.slice(),
+                        columnFilters: [],
+                        globalSearchQuery: '',
+                        currentPage: 1,
+                        pageSize: 50,
+                        filtersVisible: false,
+                        pivotColumns: [],
+                        hiddenColumns: [],
+                        _loaded: true,
+                        rowCount: tableData.rows.length
+                    };
+
+                    if (typeof getDataSizeMB === 'function') {
+                        newTabObj._cachedRamMB = parseFloat(getDataSizeMB(tableData.rows)) || 0;
+                    }
+
+                    var gzBlob = null;
+                    if (typeof compressLinesToGzip === 'function') {
+                        var csvLines = tableData.rows.map(function(row) {
+                            return row.map(function(cell) {
+                                var s = String(cell === undefined || cell === null ? '' : cell);
+                                return (s.indexOf(dlm) !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1)
+                                    ? '"' + s.replace(/"/g, '""') + '"' : s;
+                            }).join(dlm);
+                        });
+                        gzBlob = await compressLinesToGzip(csvLines);
+                        if (gzBlob) newTabObj.cacheSizeMB = (gzBlob.size / (1024 * 1024)).toFixed(2);
+                    }
+
+                    tabs.push(newTabObj);
+                    if (typeof saveTabToDB === 'function') await saveTabToDB(newTabObj, gzBlob);
+                    if (stageBar) stageBar.done();
+                    if (typeof activateTab === 'function') activateTab(newTabId);
+                    showToast('🔓 Таблица «' + tabTitle + '» расшифрована (' + tableData.rows.length.toLocaleString('ru-RU') + ' стр.)');
+                    resolve(true);
+                } catch (err) {
+                    if (stageBar) stageBar.done();
+                    showToast('Ошибка открытия архива .csvt');
+                    resolve(false);
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        });
+    };
 
 })();
 
