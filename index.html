@@ -7926,12 +7926,112 @@ function renderPivotTable(rows, headers, activePivots) {
             if (selText.trim().length > 0) return;
             e.preventDefault();
             e.stopPropagation();
-            if (typeof window.openPlannerTaskModal === 'function') {
-                window.openPlannerTaskModal({
-                    mode: 'create_bound',
+
+            var oldMenu = document.getElementById('rowQuickContextMenu');
+            if (oldMenu) oldMenu.remove();
+
+            var realIdx = rowToIndexMap.get(dataRow);
+            var displayNum = (realIdx !== undefined) ? (realIdx + 1) : (rIdx + 1);
+
+            var menu = document.createElement('div');
+            menu.id = 'rowQuickContextMenu';
+            menu.style.cssText = 'position:fixed; z-index:99995; min-width:215px; background:var(--panel-bg); border:1px solid var(--panel-border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.32); padding:4px; display:flex; flex-direction:column; gap:2px; font-size:12.5px;';
+            menu.style.left = Math.min(e.clientX, window.innerWidth - 230) + 'px';
+            menu.style.top = Math.min(e.clientY, window.innerHeight - 160) + 'px';
+
+            function addMenuItem(label, isAccent, onClickFn) {
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.style.cssText = 'text-align:left; border:none; background:transparent; padding:7px 10px; border-radius:5px; cursor:pointer; font-size:12.5px; color:' +
+                    (isAccent ? 'var(--btn-primary-bg)' : 'var(--text-color)') + '; font-weight:' + (isAccent ? '700' : '500') + ';';
+                item.textContent = label;
+                item.onmouseenter = function() { item.style.background = 'var(--btn-hover)'; };
+                item.onmouseleave = function() { item.style.background = 'transparent'; };
+                item.onclick = function() {
+                    menu.remove();
+                    onClickFn();
+                };
+                menu.appendChild(item);
+            }
+
+            addMenuItem('⏰ Создать задачу по строке', true, function() {
+                if (typeof window.openPlannerTaskModal === 'function') {
+                    window.openPlannerTaskModal({
+                        mode: 'create_bound',
+                        tab: currentTab,
+                        rowCells: dataRow,
+                        headers: currentTab.tableHeaders
+                    });
+                }
+            });
+
+            addMenuItem('✏️ Редактировать строку', false, function() {
+                if (typeof window.openRowEditorModal === 'function') {
+                    window.openRowEditorModal({
+                        mode: 'edit',
+                        tab: currentTab,
+                        rowRef: dataRow,
+                        rowNumber: displayNum,
+                        focusColIdx: 0
+                    });
+                }
+            });
+
+            addMenuItem('📋 Дублировать и изменить', false, function() {
+                if (typeof window.openRowEditorModal === 'function') {
+                    window.openRowEditorModal({
+                        mode: 'duplicate',
+                        tab: currentTab,
+                        rowRef: dataRow.slice(),
+                        rowNumber: displayNum,
+                        focusColIdx: 0
+                    });
+                }
+            });
+
+            addMenuItem('🔍 Открыть инспектор строки', false, function() {
+                if (typeof window.openFloatingRowInspector === 'function') {
+                    window.openFloatingRowInspector(currentTab.tableHeaders, dataRow, displayNum, currentTab.name, currentTab.pivotColumns || []);
+                }
+            });
+
+            document.body.appendChild(menu);
+            var closeMenuOnce = function(ev) {
+                if (!menu.contains(ev.target)) {
+                    menu.remove();
+                    document.removeEventListener('mousedown', closeMenuOnce);
+                }
+            };
+            setTimeout(function() { document.addEventListener('mousedown', closeMenuOnce); }, 0);
+        });
+
+        dTr.addEventListener('dblclick', function(e) {
+            if (e.target && (e.target.closest('button') || e.target.closest('input'))) return;
+            if (isPivotDiffTab) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            var clickedColIdx = 0;
+            var clickedTd = e.target ? e.target.closest('td') : null;
+            if (clickedTd && clickedTd.parentElement === dTr) {
+                var allTds = Array.from(dTr.querySelectorAll('td'));
+                var tdPos = allTds.indexOf(clickedTd);
+                var colOffset = allTds.length - (currentTab.tableHeaders ? currentTab.tableHeaders.length : 0);
+                if (tdPos >= colOffset) {
+                    clickedColIdx = tdPos - Math.max(0, colOffset);
+                }
+            }
+
+            var realIdx = rowToIndexMap.get(dataRow);
+            var displayNum = (realIdx !== undefined) ? (realIdx + 1) : (rIdx + 1);
+
+            if (typeof window.openRowEditorModal === 'function') {
+                window.openRowEditorModal({
+                    mode: 'edit',
                     tab: currentTab,
-                    rowCells: dataRow,
-                    headers: currentTab.tableHeaders
+                    rowRef: dataRow,
+                    rowNumber: displayNum,
+                    focusColIdx: clickedColIdx
                 });
             }
         });
