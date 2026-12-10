@@ -2894,7 +2894,7 @@
                 <div class="settings-row">
                     <div class="settings-row-info">
                         <span class="settings-row-title">Все вкладки в RAM</span>
-                        <span class="settings-row-desc">Выкл — экономия ОЗУ (неактивные в GZIP)</span>
+                        <span class="settings-row-desc">Выкл — экономия ОЗУ (GZIP + сон через 15 мин)</span>
                     </div>
                     <label class="ui-switch">
                         <input type="checkbox" id="setKeepAllRamChk" />
@@ -2993,6 +2993,13 @@
             <button id="toggleFiltersBtn" class="action-btn" disabled title="Фильтры">🔍</button>
             <button id="infoBtn" class="action-btn" disabled title="Инфо о таблице">ℹ️</button>
             <input type="text" id="globalSearchInput" class="global-search" placeholder="Поиск (разделители: пробел — ищем в 1 ячейке; + в ячейках одной строки; = слова синонимы. Есть пустая ячейка - %% в начале)" disabled>
+            <select id="plannerRowFilterSelect" disabled title="Фильтр строк по задачам Планировщика" style="max-width: 145px; font-weight: 600; cursor: pointer;">
+                <option value="all">Все строки</option>
+                <option value="has_active">⏰ С активными</option>
+                <option value="has_urgent">🔥 С горящими</option>
+                <option value="has_any">📋 С любыми</option>
+                <option value="no_tasks">⚪ Без задач</option>
+            </select>
             <button id="clearFiltersBtn" class="action-btn" disabled title="Очистить поиск">❌</button>
             
             <button id="downloadCsvBtn" class="action-btn" disabled title="Скачать CSV">💾</button>
@@ -3063,7 +3070,6 @@
                         <option value="50" selected>50</option>
                         <option value="100">100</option>
                         <option value="500">500</option>
-                        <option value="all">Все</option>
                     </select>
                 </div>
             </div>
@@ -4136,6 +4142,144 @@ window.loadAllTabsToRam = async function() {
     }
 };
 
+// ==========================================================================
+// АВТООЧИСТКА ОПЕРАТИВНОЙ ПАМЯТИ ЧЕРЕЗ 15 МИНУТ БЕЗДЕЙСТВИЯ (ВАРИАНТ А)
+// ==========================================================================
+window.IdleRamManager = (function() {
+    var IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 минут неактивности на странице
+    var CHECK_INTERVAL_MS = 30 * 1000;    // проверка каждые 30 секунд
+    var lastActivityAt = Date.now();
+    var lastThrottleAt = 0;
+    var isSleeping = false;
+    var isWakingUp = false;
+
+    function hasOpenEditorOrModal() {
+        if (typeof activeFloatingRowEditor !== 'undefined' && activeFloatingRowEditor && document.body.contains(activeFloatingRowEditor)) {
+            return true;
+        }
+        var overlays = document.querySelectorAll('.refresh-warn-overlay');
+        for (var i = 0; i < overlays.length; i++) {
+            if (overlays[i].style.display === 'flex') return true;
+        }
+        var modalIds = ['mergeTablesModal', 'refreshSyncModal', 'refreshV2Modal'];
+        for (var j = 0; j < modalIds.length; j++) {
+            var el = document.getElementById(modalIds[j]);
+            if (el && el.classList.contains('open')) return true;
+        }
+        return false;
+    }
+
+    function renderSleepBanner(tabName) {
+        var tbody = document.getElementById('tableBody');
+        var thead = document.getElementById('tableHead');
+        var colsCount = (thead && thead.querySelectorAll('th').length) || 1;
+        if (!tbody) return;
+        tbody.innerHTML =
+            '<tr><td colspan="' + colsCount + '" style="padding:36px 16px; text-align:center; background:var(--panel-bg);">' +
+                '<div style="font-size:28px; margin-bottom:6px;">💤</div>' +
+                '<div style="font-size:14px; font-weight:700; margin-bottom:4px;">Таблица «' + escapeHtmlSafe(tabName || '') + '» выгружена из ОЗУ после 15 мин. неактивности</div>' +
+                '<div style="font-size:12px; opacity:0.75; margin-bottom:12px;">Все данные сохранены в сжатом GZIP-кэше на диске. Кликните в любом месте или нажмите кнопку для мгновенного восстановления.</div>' +
+                '<button type="button" id="wakeSleepingTabBtn" class="action-btn primary" style="padding:6px 16px; font-weight:600;">⚡ Восстановить таблицу в память</button>' +
+            '</td></tr>';
+        var wakeBtn = document.getElementById('wakeSleepingTabBtn');
+        if (wakeBtn) {
+            wakeBtn.onclick = function(ev) {
+                ev.stopPropagation();
+                wakeUpIfSleeping();
+            };
+        }
+    }
+
+    function putTabsToSleep() {
+        if (isSleeping || !db || !Array.isArray(tabs) || tabs.length === 0) return;
+        if (window.AppSettings && window.AppSettings.get('keepAllTabsInRam')) return;
+        if (hasOpenEditorOrModal()) {
+            // Откладываем очистку на 2 минуты, пока открыто окно редактирования строки или модалка
+            lastActivityAt = Date.now() - (IDLE_TIMEOUT_MS - 2 * 60 * 1000);
+            return;
+        }
+
+        var unloadedAny = false;
+        var activeTabObj = null;
+        for (var i = 0; i < tabs.length; i++) {
+            var t = tabs[i];
+            if (!t) continue;
+            if (t.id === activeTabId) activeTabObj = t;
+            if (t._loaded && t._isPersistedInDB && t._hasDiskBackup && !t._pendingGzipBlob) {
+                t.globalRows = null;
+                t.currentFilteredRows = null;
+                t.rawLines = null;
+                t._pivotTotalCounts = null;
+                t._rowIndexMap = null;
+                t._cachedRamMB = 0;
+                t._loaded = false;
+                unloadedAny = true;
+            }
+        }
+
+        if (!unloadedAny) return;
+        isSleeping = true;
+
+        if (activeTabObj && activeTabId !== 'planner_home' && !activeTabObj._loaded) {
+            renderSleepBanner(activeTabObj.name);
+        }
+        if (typeof window.updateGlobalHeaderStats === 'function') {
+            window.updateGlobalHeaderStats();
+        }
+    }
+
+    function wakeUpIfSleeping() {
+        lastActivityAt = Date.now();
+        if (!isSleeping || isWakingUp) return;
+        isSleeping = false;
+
+        var cur = (typeof getActiveTab === 'function') ? getActiveTab() : null;
+        if (cur && activeTabId !== 'planner_home' && !cur._loaded && typeof activateTab === 'function') {
+            isWakingUp = true;
+            activateTab(cur.id);
+            setTimeout(function() { isWakingUp = false; }, 400);
+        }
+    }
+
+    function onUserActivity() {
+        var now = Date.now();
+        if (isSleeping) {
+            wakeUpIfSleeping();
+            return;
+        }
+        if (now - lastThrottleAt < 5000) return;
+        lastThrottleAt = now;
+        lastActivityAt = now;
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(function(evtName) {
+        window.addEventListener(evtName, onUserActivity, { passive: true, capture: true });
+    });
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') {
+            if (isSleeping) {
+                wakeUpIfSleeping();
+            } else if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+                putTabsToSleep();
+                wakeUpIfSleeping();
+            }
+        }
+    });
+
+    setInterval(function() {
+        if (!isSleeping && (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS)) {
+            putTabsToSleep();
+        }
+    }, CHECK_INTERVAL_MS);
+
+    return {
+        wake: wakeUpIfSleeping,
+        sleepNow: putTabsToSleep,
+        isSleeping: function() { return isSleeping; }
+    };
+})();
+
 function deleteTabFromDB(tabId) {
     if (!db) return;
     var tx = db.transaction("saved_tabs", "readwrite");
@@ -4923,6 +5067,12 @@ function activateTab(tabId) {
 }
 
 function finishTabActivation(currentTab) {
+    var plRowFilterSel = document.getElementById('plannerRowFilterSelect');
+    if (plRowFilterSel) {
+        plRowFilterSel.disabled = false;
+        plRowFilterSel.style.display = '';
+        plRowFilterSel.value = currentTab.plannerRowFilter || 'all';
+    }
     var plView = document.getElementById('plannerWorkspaceView');
     if (plView) plView.style.display = 'none';
     var tblWrap = document.querySelector('.table-wrapper');
@@ -4939,9 +5089,12 @@ function finishTabActivation(currentTab) {
     if (rightPanel) rightPanel.classList.add('collapsed');
     if (panel) panel.style.display = 'none';
     
-    var pageSizeVal = currentTab.pageSize === currentTab.globalRows.length ? 'all' : currentTab.pageSize;
+    var allowedPageSizes = new Array(20, 50, 100, 500);
+    if (allowedPageSizes.indexOf(currentTab.pageSize) === -1) {
+        currentTab.pageSize = 50;
+    }
     var pageSizeSelect = document.getElementById('pageSizeSelect');
-    if (pageSizeSelect) { pageSizeSelect.value = pageSizeVal; }
+    if (pageSizeSelect) { pageSizeSelect.value = String(currentTab.pageSize); }
     
     document.getElementById('toggleFiltersBtn').disabled = false;
     document.getElementById('clearFiltersBtn').disabled = false;
@@ -5141,6 +5294,8 @@ function closeTab(tabId, e) {
             document.getElementById('clearFiltersBtn').disabled = true;
             document.getElementById('globalSearchInput').disabled = true;
             document.getElementById('globalSearchInput').value = '';
+            var plRowFilterOff = document.getElementById('plannerRowFilterSelect');
+            if (plRowFilterOff) { plRowFilterOff.disabled = true; plRowFilterOff.value = 'all'; }
         }
     } else if (activeTabId === tabId) {
         var nextActiveIndex = index > 0 ? index - 1 : 0; 
@@ -6092,6 +6247,16 @@ if (gSearch) {
     });
 }
 
+var plRowFilterSelectEl = document.getElementById('plannerRowFilterSelect');
+if (plRowFilterSelectEl) {
+    plRowFilterSelectEl.addEventListener('change', function() {
+        var currentTab = getActiveTab();
+        if (!currentTab) return;
+        currentTab.plannerRowFilter = this.value || 'all';
+        runCombinedSearch();
+    });
+}
+
 var cFiltersBtn = document.getElementById('clearFiltersBtn');
 if (cFiltersBtn) {
     cFiltersBtn.addEventListener('click', function() {
@@ -6101,6 +6266,9 @@ if (cFiltersBtn) {
         }
         var currentTab = getActiveTab(); if (!currentTab) return;
         document.getElementById('globalSearchInput').value = ""; 
+        var plRowFilterReset = document.getElementById('plannerRowFilterSelect');
+        if (plRowFilterReset) plRowFilterReset.value = 'all';
+        currentTab.plannerRowFilter = 'all';
         document.querySelectorAll('#searchContainer input').forEach(function(input) { input.value = ""; });
         currentTab.globalSearchQuery = ""; currentTab.columnFilters = []; currentTab.currentPage = 1; 
         currentTab.currentFilteredRows = currentTab.globalRows.concat(); 
@@ -6116,7 +6284,7 @@ var pSizeSelect = document.getElementById('pageSizeSelect');
 if (pSizeSelect) {
     pSizeSelect.addEventListener('change', function() {
         var currentTab = getActiveTab(); if (!currentTab) return;
-        currentTab.pageSize = this.value === 'all' ? currentTab.globalRows.length : parseInt(this.value); 
+        currentTab.pageSize = parseInt(this.value, 10) || 50; 
         currentTab.currentPage = 1; 
         saveTabToDB(currentTab); 
         renderTableData();
@@ -6230,6 +6398,12 @@ async function runCombinedSearch() {
         : [];
 
 
+    var plFilterMode = currentTab.plannerRowFilter || 'all';
+    var plTasksIndex = (plFilterMode !== 'all' && typeof window.getTabPlannerTasksIndex === 'function')
+        ? window.getTabPlannerTasksIndex(currentTab)
+        : null;
+    var plTodayIso = (plFilterMode === 'has_urgent' && typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : '';
+
     var newFilteredRows = [];
     var totalRows = currentTab.globalRows.length;
     var isHuge = totalRows > 50000;
@@ -6330,6 +6504,24 @@ async function runCombinedSearch() {
                 if (String(cells[e] !== undefined && cells[e] !== null ? cells[e] : '').trim() === "") { hasEmpty = true; break; }
             }
             if (!hasEmpty) isMatch = false;
+        }
+
+        if (isMatch && plTasksIndex) {
+            var rKeyVal = plTasksIndex.keyColIdx >= 0 ? String(cells[plTasksIndex.keyColIdx] || '').trim() : '';
+            var rowTasks = rKeyVal ? (plTasksIndex.map.get(rKeyVal) || []) : [];
+            if (plFilterMode === 'has_any') {
+                if (rowTasks.length === 0) isMatch = false;
+            } else if (plFilterMode === 'no_tasks') {
+                if (rowTasks.length > 0) isMatch = false;
+            } else if (plFilterMode === 'has_active') {
+                if (!rowTasks.some(function(t) { return t.status !== 'done'; })) isMatch = false;
+            } else if (plFilterMode === 'has_urgent') {
+                var hasUrg = rowTasks.some(function(t) {
+                    if (t.status === 'done') return false;
+                    return (t.horizon === 'day') || (t.dueDate && plTodayIso && t.dueDate <= plTodayIso);
+                });
+                if (!hasUrg) isMatch = false;
+            }
         }
 
         if (isMatch) { newFilteredRows.push(cells); }
@@ -6516,13 +6708,21 @@ function getStratifiedSampleIndices(totalRows) {
 function recalculateColumnWidths(tab) {
     if (!tab || !Array.isArray(tab.tableHeaders) || tab.tableHeaders.length === 0) return [];
 
+    var tabTasksIdx = (typeof window.getTabPlannerTasksIndex === 'function' && tab.tableHeaders[0] !== 'ИЗМ')
+        ? window.getTabPlannerTasksIndex(tab)
+        : null;
+    var plannerKeyColIdx = (tabTasksIdx && tabTasksIdx.map && tabTasksIdx.map.size > 0)
+        ? tabTasksIdx.keyColIdx
+        : -1;
+
     // --- НАЧАЛО КЭШИРОВАНИЯ ---
     // Создаем "слепок" (сигнатуру) текущего состояния таблицы.
     // Если заголовки, их порядок, или ширина ручных столбцов не менялись — пересчет не нужен.
     var cacheKey = tab.tableHeaders.join('|') + 
                    '::' + (tab.pivotColumns || []).join(',') + 
                    '::' + JSON.stringify(tab.pinnedColWidths || {}) + 
-                   '::' + (tab.globalRows ? tab.globalRows.length : 0);
+                   '::' + (tab.globalRows ? tab.globalRows.length : 0) +
+                   '::' + plannerKeyColIdx;
 
     if (tab._lastWidthCacheKey === cacheKey && Array.isArray(tab.colWidths)) {
         return tab.colWidths; // Возвращаем старые ширины мгновенно (0 мс)
@@ -6572,7 +6772,8 @@ function recalculateColumnWidths(tab) {
             if (val === '') continue;
             if (uniqueVals.size < 12) uniqueVals.add(val);
 
-            var wPx = measureTextPx(val, '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif') + CELL_PAD;
+            var extraBadgeW = (colIdx === plannerKeyColIdx && tabTasksIdx.map.has(val)) ? 78 : 0;
+            var wPx = measureTextPx(val, '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif') + CELL_PAD + extraBadgeW;
             widths.push(wPx);
             if (wPx > maxMeasuredW) maxMeasuredW = wPx;
         }
@@ -7294,6 +7495,10 @@ function renderTableData() {
     });
 
     var isDiffTab = (currentTab.tableHeaders[0] === 'ИЗМ');
+    var pageTasksIndex = (!isDiffTab && typeof window.getTabPlannerTasksIndex === 'function')
+        ? window.getTabPlannerTasksIndex(currentTab)
+        : null;
+    var pageTodayIso = (pageTasksIndex && typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : '';
     var pageOffset = (currentTab.currentPage - 1) * currentTab.pageSize;
     pRows.forEach(function(cells, localIdx) {
         var tr = document.createElement('tr');
@@ -7483,6 +7688,35 @@ function renderTableData() {
                     '<span>' + newPartHtml + '</span>';
             } else {
                 clampDiv.innerHTML = combinedQuery ? highlightSearchText(txt, combinedQuery) : escapeHtmlSafe(txt);
+            }
+
+            if (pageTasksIndex && idx === pageTasksIndex.keyColIdx && txt.trim() !== '') {
+                var matchedRowTasks = pageTasksIndex.map.get(txt.trim());
+                if (matchedRowTasks && matchedRowTasks.length > 0) {
+                    var activeRowTasks = matchedRowTasks.filter(function(t) { return t.status !== 'done'; });
+                    var urgentRowTasks = activeRowTasks.filter(function(t) {
+                        return (t.horizon === 'day') || (t.dueDate && pageTodayIso && t.dueDate <= pageTodayIso);
+                    });
+                    var badgeEl = document.createElement('span');
+                    var isUrg = urgentRowTasks.length > 0;
+                    var isAct = activeRowTasks.length > 0;
+                    var badgeBg = isUrg ? 'rgba(224,49,49,0.16)' : (isAct ? 'rgba(59,130,246,0.16)' : 'rgba(128,128,128,0.16)');
+                    var badgeCol = isUrg ? '#e03131' : (isAct ? 'var(--btn-primary-bg)' : 'var(--text-color)');
+                    var badgeIcon = isUrg ? '🔥 ' : (isAct ? '⏰ ' : '✅ ');
+                    var badgeCount = isAct ? activeRowTasks.length : matchedRowTasks.length;
+
+                    badgeEl.style.cssText = 'display:inline-flex; align-items:center; gap:2px; margin-right:6px; padding:0px 5px; border-radius:4px; font-size:10.5px; font-weight:700; cursor:pointer; vertical-align:middle; flex-shrink:0; background:' + badgeBg + '; color:' + badgeCol + '; border:1px solid currentColor; opacity:' + (isAct ? '1' : '0.7') + ';';
+                    badgeEl.textContent = badgeIcon + badgeCount;
+                    badgeEl.title = 'Задачи по этой строке (' + matchedRowTasks.length + ' шт.) — клик для просмотра';
+
+                    badgeEl.addEventListener('click', function(ev) {
+                        ev.stopPropagation();
+                        if (typeof window.openRowPlannerTasksQuickMenu === 'function') {
+                            window.openRowPlannerTasksQuickMenu(matchedRowTasks, badgeEl);
+                        }
+                    });
+                    clampDiv.insertBefore(badgeEl, clampDiv.firstChild);
+                }
             }
 
             td.appendChild(clampDiv);
@@ -15158,6 +15392,14 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
     function savePlannerTasks() {
         try { localStorage.setItem(PL_STORAGE_TASKS_KEY, JSON.stringify(plannerTasks)); } catch (e) {}
+        if (Array.isArray(tabs)) {
+            for (var i = 0; i < tabs.length; i++) {
+                if (tabs[i]) {
+                    tabs[i].colWidths = null;
+                    tabs[i]._lastWidthCacheKey = null;
+                }
+            }
+        }
         renderTabsUI();
     }
 
@@ -15385,6 +15627,78 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         return cnt;
     };
 
+    window.getTabPlannerTasksIndex = function(tab) {
+        if (!tab || !Array.isArray(tab.tableHeaders)) return null;
+        var sch = plannerTabSchemas[tab.id];
+        var keyColName = (sch && sch.keyCol) ? sch.keyCol : (tab.tableHeaders[0] || '');
+        var keyColIdx = keyColName ? tab.tableHeaders.indexOf(keyColName) : 0;
+        if (keyColIdx < 0) keyColIdx = 0;
+
+        var map = new Map();
+        for (var i = 0; i < plannerTasks.length; i++) {
+            var t = plannerTasks[i];
+            if (!t || t.tabId !== tab.id || !t.keyValue) continue;
+            var kv = String(t.keyValue).trim();
+            if (!kv) continue;
+            if (!map.has(kv)) map.set(kv, []);
+            map.get(kv).push(t);
+        }
+        return { keyColIdx: keyColIdx, map: map };
+    };
+
+    window.openRowPlannerTasksQuickMenu = function(tasksList, anchorEl) {
+        if (!Array.isArray(tasksList) || tasksList.length === 0) return;
+        if (tasksList.length === 1 && typeof window.openPlannerTaskViewModal === 'function') {
+            window.openPlannerTaskViewModal(tasksList[0].id);
+            return;
+        }
+
+        var oldPop = document.getElementById('plRowQuickTasksMenu');
+        if (oldPop) oldPop.remove();
+
+        var menu = document.createElement('div');
+        menu.id = 'plRowQuickTasksMenu';
+        menu.style.cssText = 'position:fixed; z-index:99996; min-width:250px; max-width:340px; background:var(--panel-bg); border:1px solid var(--panel-border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.32); padding:6px; display:flex; flex-direction:column; gap:4px; font-size:12.5px;';
+        if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+            var rect = anchorEl.getBoundingClientRect();
+            menu.style.left = Math.min(rect.left, window.innerWidth - 350) + 'px';
+            menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 220) + 'px';
+        }
+
+        var hdr = document.createElement('div');
+        hdr.style.cssText = 'font-size:11px; font-weight:700; opacity:0.75; padding:2px 6px; border-bottom:1px solid var(--panel-border);';
+        hdr.textContent = 'Задачи по строке (' + tasksList.length + '):';
+        menu.appendChild(hdr);
+
+        tasksList.forEach(function(t) {
+            var act = getActionMeta(t.actionType);
+            var isDone = (t.status === 'done');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.style.cssText = 'text-align:left; border:none; background:transparent; padding:6px 8px; border-radius:5px; cursor:pointer; font-size:12px; color:var(--text-color); display:flex; align-items:center; justify-content:space-between; gap:6px;' + (isDone ? ' opacity:0.6; text-decoration:line-through;' : '');
+            btn.innerHTML = '<span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + act.icon + ' ' + escapeHtmlSafe(t.title) + '</span>' +
+                '<span style="font-size:11px; font-weight:700; flex-shrink:0;">★' + (t.priority || 3) + '</span>';
+            btn.onmouseenter = function() { btn.style.background = 'var(--btn-hover)'; };
+            btn.onmouseleave = function() { btn.style.background = 'transparent'; };
+            btn.onclick = function() {
+                menu.remove();
+                if (typeof window.openPlannerTaskViewModal === 'function') {
+                    window.openPlannerTaskViewModal(t.id);
+                }
+            };
+            menu.appendChild(btn);
+        });
+
+        document.body.appendChild(menu);
+        var closeMenu = function(ev) {
+            if (!menu.contains(ev.target)) {
+                menu.remove();
+                document.removeEventListener('mousedown', closeMenu);
+            }
+        };
+        setTimeout(function() { document.addEventListener('mousedown', closeMenu); }, 0);
+    };
+
     window.detachPlannerTasksFromTab = function(tabId) {
         if (!tabId) return;
         plannerTasks.forEach(function(t) {
@@ -15589,6 +15903,8 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         if (bPanel) bPanel.style.display = 'none';
         var pvZone = document.getElementById('pivotZone');
         if (pvZone) pvZone.style.display = 'none';
+        var plRowFilterHide = document.getElementById('plannerRowFilterSelect');
+        if (plRowFilterHide) plRowFilterHide.style.display = 'none';
 
 
         var gSearch = document.getElementById('globalSearchInput');
@@ -16086,9 +16402,12 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
         return true;
     }
 
+    var expandedPlannerCardIds = new Set();
+
     function renderPlannerTaskCardHtml(t) {
         var act = getActionMeta(t.actionType);
         var isDone = t.status === 'done';
+        var isCardExpanded = expandedPlannerCardIds.has(t.id);
         var subtasks = plannerTasks.filter(function(st) { return st.parentTaskId === t.id; });
         var doneSub = subtasks.filter(function(st) { return st.status === 'done'; }).length;
 
@@ -16153,8 +16472,10 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 : (isToday
                     ? 'background:rgba(245,158,11,0.18); color:#d97706; border:1px solid rgba(245,158,11,0.45);'
                     : 'background:var(--panel-bg); border:1px solid var(--panel-border); opacity:0.88;');
-            dueBadgeHtml = '<span style="font-size:11px; padding:1px 6px; border-radius:4px; font-weight:700; ' + dStyle + '" title="Целевая дата: ' + escapeHtmlSafe(dueRu) + '">' +
+            dueBadgeHtml = '<span data-pick-due="' + t.id + '" style="font-size:11px; padding:1px 6px; border-radius:4px; font-weight:700; cursor:pointer; ' + dStyle + '" title="Целевая дата: ' + escapeHtmlSafe(dueRu) + ' (клик — сменить дату)">' +
                 (isOverdue ? '🔥 ' : '📅 ') + escapeHtmlSafe(dueRu) + '</span>';
+        } else if (!isDone) {
+            dueBadgeHtml = '<span data-pick-due="' + t.id + '" style="font-size:11px; padding:1px 5px; border-radius:4px; cursor:pointer; background:var(--panel-bg); border:1px dashed var(--panel-border); opacity:0.65;" title="Назначить целевую дату">📅</span>';
         }
 
         var hBtns = PL_HORIZONS.map(function(h) {
@@ -16163,7 +16484,54 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             return '<button type="button" class="pl-h-btn ' + (isActH ? 'active' : '') + '"' + hStyle + ' data-set-hor="' + t.id + ':' + h.id + '">' + h.short + '</button>';
         }).join('');
 
-        return '<div class="pl-task-card p' + t.priority + (isDone ? ' is-done' : '') + '" data-card-task="' + t.id + '" style="border-left-color:' + pColor + '; cursor:pointer;">' +
+        var expandedDetailsHtml = '';
+        if (isCardExpanded) {
+            var rowsItemsHtml = [];
+            var snapObj = (t.rowSnapshot && typeof t.rowSnapshot === 'object') ? t.rowSnapshot : null;
+            var snapKeys = snapObj ? Object.keys(snapObj) : [];
+
+            if (snapKeys.length > 0) {
+                snapKeys.forEach(function(colK) {
+                    var cellV = String(snapObj[colK] !== undefined && snapObj[colK] !== null ? snapObj[colK] : '').trim();
+                    var cpBtn = cellV
+                        ? '<button type="button" class="pl-h-btn pl-icon-btn" data-card-copy-val="' + escapeHtmlSafe(cellV) + '" data-card-copy-col="' + escapeHtmlSafe(colK) + '" title="Копировать значение «' + escapeHtmlSafe(colK) + '»" style="flex-shrink:0; width:20px; height:20px; font-size:10.5px; opacity:0.7;">📋</button>'
+                        : '';
+                    rowsItemsHtml.push(
+                        '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; font-size:11.5px; line-height:1.35; padding:3px 0; border-bottom:1px dashed var(--panel-border);">' +
+                            '<div style="min-width:0; flex:1;">' +
+                                '<span style="opacity:0.72;">' + escapeHtmlSafe(colK) + ':</span> ' +
+                                '<span style="font-weight:600; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere;">' + escapeHtmlSafe(cellV || '—') + '</span>' +
+                            '</div>' +
+                            cpBtn +
+                        '</div>'
+                    );
+                });
+            }
+
+            if (t.note && String(t.note).trim() !== '') {
+                var noteTxt = String(t.note).trim();
+                rowsItemsHtml.push(
+                    '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; font-size:11.5px; line-height:1.35; padding:4px 0;">' +
+                        '<div style="min-width:0; flex:1;">' +
+                            '<span style="opacity:0.72;">📝 Заметка:</span> ' +
+                            '<span style="font-weight:600; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere;">' + escapeHtmlSafe(noteTxt) + '</span>' +
+                        '</div>' +
+                        '<button type="button" class="pl-h-btn pl-icon-btn" data-card-copy-val="' + escapeHtmlSafe(noteTxt) + '" data-card-copy-col="Заметка" title="Копировать заметку" style="flex-shrink:0; width:20px; height:20px; font-size:10.5px; opacity:0.7;">📋</button>' +
+                    '</div>'
+                );
+            }
+
+            if (rowsItemsHtml.length === 0) {
+                rowsItemsHtml.push('<div style="font-size:11.5px; opacity:0.65; padding:2px 0;">Дополнительных полей и заметки нет</div>');
+            }
+
+            expandedDetailsHtml =
+                '<div class="pl-card-expanded-box" style="margin-top:4px; padding:6px 8px; border-radius:6px; background:var(--panel-bg); border:1px solid var(--panel-border); display:flex; flex-direction:column; gap:1px;">' +
+                    rowsItemsHtml.join('') +
+                '</div>';
+        }
+
+        return '<div class="pl-task-card p' + t.priority + (isDone ? ' is-done' : '') + (isCardExpanded ? ' is-expanded' : '') + '" data-card-task="' + t.id + '" style="border-left-color:' + pColor + '; cursor:pointer;" title="' + (isCardExpanded ? 'Клик — свернуть поля' : 'Клик — развернуть поля таблицы') + '">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.5px;">' +
                 '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">' +
                     '<button type="button" class="pl-h-btn pl-icon-btn" data-toggle-done="' + t.id + '" title="' + (isDone ? 'Вернуть в работу' : 'Отметить выполненной') + '">' + (isDone ? '↩️' : '✅') + '</button>' +
@@ -16191,6 +16559,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             '</div>' : '') +
             extraFieldsHtml +
             customTagsHtml +
+            expandedDetailsHtml +
             '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:2px;">' +
                 '<div style="display:inline-flex; gap:2px;">' + prioBtns + '</div>' +
                 '<div style="display:inline-flex; gap:3px;">' + hBtns + '</div>' +
@@ -16686,16 +17055,61 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             };
         });
 
+        view.querySelectorAll('[data-card-copy-val]').forEach(function(cpBtn) {
+            cpBtn.onclick = function(e) {
+                e.stopPropagation();
+                var valToCopy = this.getAttribute('data-card-copy-val') || '';
+                var colLabel = this.getAttribute('data-card-copy-col') || '';
+                if (!valToCopy) return;
+                var selfBtn = this;
+                function onCopiedOk() {
+                    var prev = selfBtn.textContent;
+                    selfBtn.textContent = '✓';
+                    selfBtn.style.opacity = '1';
+                    setTimeout(function() {
+                        if (selfBtn) {
+                            selfBtn.textContent = prev;
+                            selfBtn.style.opacity = '0.7';
+                        }
+                    }, 1000);
+                    showToast('Скопировано' + (colLabel ? ' (' + colLabel + ')' : '') + ': ' + (valToCopy.length > 45 ? valToCopy.slice(0, 45) + '…' : valToCopy));
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(valToCopy).then(onCopiedOk).catch(function() {
+                        var ta = document.createElement('textarea');
+                        ta.value = valToCopy;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        try { document.execCommand('copy'); onCopiedOk(); } catch (err) {}
+                        ta.remove();
+                    });
+                } else {
+                    var ta = document.createElement('textarea');
+                    ta.value = valToCopy;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); onCopiedOk(); } catch (err) {}
+                    ta.remove();
+                }
+            };
+        });
+
         view.querySelectorAll('[data-card-task]').forEach(function(cardEl) {
             cardEl.onclick = function(e) {
-                if (window._plModalJustClosedAt && (Date.now() - window._plModalJustClosedAt < 180)) return;
-                if (e.target && (e.target.closest('button') || e.target.closest('[data-jump-task]') || e.target.closest('[data-cycle-act]'))) return;
+                if (e.target && (e.target.closest('button') || e.target.closest('[data-jump-task]') || e.target.closest('[data-cycle-act]') || e.target.closest('[data-pick-due]') || e.target.closest('.pl-card-expanded-box'))) return;
                 var sel = window.getSelection ? String(window.getSelection()) : '';
                 if (sel && sel.trim().length > 0) return;
                 var id = this.getAttribute('data-card-task');
-                if (typeof window.openPlannerTaskViewModal === 'function') {
-                    window.openPlannerTaskViewModal(id);
+                if (expandedPlannerCardIds.has(id)) {
+                    expandedPlannerCardIds.delete(id);
+                } else {
+                    expandedPlannerCardIds.add(id);
                 }
+                window.renderPlannerWorkspace();
             };
         });
 
@@ -16704,6 +17118,66 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
             btn.onclick = function(e) {
                 e.stopPropagation();
                 window.confirmDeletePlannerTask(this.getAttribute('data-del-task'), btn);
+            };
+        });
+
+        // Смена даты по клику на бейдж даты в карточке задачи
+        view.querySelectorAll('[data-pick-due]').forEach(function(el) {
+            el.onclick = function(e) {
+                e.stopPropagation();
+                var id = this.getAttribute('data-pick-due');
+                var t = plannerTasks.find(function(x) { return x.id === id; });
+                if (!t) return;
+
+                var oldInp = document.getElementById('plInlineCardDuePicker');
+                if (oldInp) oldInp.remove();
+
+                var rect = this.getBoundingClientRect();
+                var dateInp = document.createElement('input');
+                dateInp.type = 'date';
+                dateInp.id = 'plInlineCardDuePicker';
+                dateInp.value = t.dueDate || '';
+                dateInp.style.cssText = 'position:fixed; left:' + Math.round(rect.left) + 'px; top:' + Math.round(rect.bottom + 2) + 'px; width:140px; height:28px; font-size:13px; background:var(--panel-bg); color:var(--text-color); border:1px solid var(--btn-primary-bg); border-radius:6px; padding:2px 6px; margin:0; z-index:99999; box-shadow:0 4px 14px rgba(0,0,0,0.28);';
+                document.body.appendChild(dateInp);
+
+                function cleanupPicker() {
+                    if (dateInp && dateInp.parentNode) dateInp.remove();
+                }
+
+                dateInp.addEventListener('change', function() {
+                    var nextIso = (this.value || '').trim();
+                    cleanupPicker();
+                    if (nextIso && nextIso !== t.dueDate) {
+                        t.dueDate = nextIso;
+                        var dp = nextIso.split('-');
+                        if (dp.length === 3) {
+                            var now = new Date();
+                            var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                            var targetDt = new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10));
+                            var diffDays = Math.round((targetDt.getTime() - todayStart.getTime()) / 86400000);
+                            t.horizon = (diffDays <= 0) ? 'day' : (diffDays <= 7 ? 'week' : (diffDays <= 31 ? 'month' : 'quarter'));
+                        }
+                        savePlannerTasks();
+                        window.renderPlannerWorkspace();
+                        var hObj = getHorizonMeta(t.horizon);
+                        showToast('📅 Дата: ' + formatPlannerDateRu(nextIso) + ' → ' + hObj.icon + ' ' + hObj.label);
+                    }
+                });
+                dateInp.addEventListener('keydown', function(ev) {
+                    if (ev.key === 'Escape') cleanupPicker();
+                });
+                dateInp.addEventListener('blur', function() {
+                    setTimeout(cleanupPicker, 220);
+                });
+
+                dateInp.focus({ preventScroll: true });
+                if (typeof dateInp.showPicker === 'function') {
+                    try {
+                        dateInp.showPicker();
+                        return;
+                    } catch (err) {}
+                }
+                dateInp.click();
             };
         });
 
@@ -16720,7 +17194,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
     // ==========================================================================
     // МОДУЛЬ ПЛАНИРОВЩИКА-НАПОМИНАТОРА (ЧАСТЬ 2Б-2: МОДАЛКИ ПРОСМОТРА И РЕДАКТИРОВАНИЯ ЗАДАЧИ)
     // ==========================================================================
-    window.openPlannerTaskViewModal = function(taskId) {
+    window.openPlannerTaskViewModal = function(taskId, viewOpts) {
         var task = plannerTasks.find(function(x) { return x.id === taskId; });
         if (!task) return;
 
@@ -16731,7 +17205,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
         var modal = document.createElement('div');
         modal.className = 'refresh-warn-modal';
-        modal.style.width = '820px';
+        modal.style.width = '600px';
         modal.style.maxWidth = '94vw';
         modal.style.maxHeight = '90vh';
         modal.style.display = 'flex';
@@ -16777,11 +17251,35 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
               '</div>'
             : '';
 
+        var commentsList = Array.isArray(task.comments) ? task.comments : [];
+        var commentsHtml =
+            '<div style="border-top:1px solid var(--panel-border); padding-top:10px;">' +
+                '<div style="font-size:12px; font-weight:700; margin-bottom:6px; opacity:0.85;">💬 Хронология и комментарии (' + commentsList.length + ')</div>' +
+                '<div id="plViewCommentsList" style="display:flex; flex-direction:column; gap:5px; max-height:160px; overflow-y:auto; margin-bottom:8px;">' +
+                    (commentsList.length > 0
+                        ? commentsList.map(function(cItem, cIdx) {
+                            return '<div style="padding:6px 9px; border-radius:6px; background:var(--bg-color); border:1px solid var(--panel-border); font-size:12px; display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">' +
+                                '<div style="min-width:0; flex:1;">' +
+                                    '<div style="font-size:10.5px; opacity:0.65; margin-bottom:2px;">🕒 ' + escapeHtmlSafe(cItem.at || '') + '</div>' +
+                                    '<div style="font-weight:600; white-space:pre-wrap; word-break:break-word;">' + escapeHtmlSafe(cItem.text || '') + '</div>' +
+                                '</div>' +
+                                '<button type="button" class="pl-h-btn pl-icon-btn pl-del-btn" data-del-comment-idx="' + cIdx + '" title="Удалить запись" style="opacity:0.55; width:20px; height:20px; font-size:10px;">✕</button>' +
+                            '</div>';
+                        }).join('')
+                        : '<div style="font-size:11.5px; opacity:0.6; padding:2px 0;">Записей пока нет — фиксируйте здесь звонки, переносы и итоги</div>'
+                    ) +
+                '</div>' +
+                '<div style="display:flex; gap:6px; align-items:flex-end;">' +
+                    '<textarea id="plViewNewCommentInp" rows="2" placeholder="Добавить запись в историю (Ctrl+Enter)..." style="flex:1; padding:6px 8px; font-size:12px; border-radius:6px; border:1px solid var(--input-border); background:var(--input-bg); color:var(--text-color); resize:vertical;"></textarea>' +
+                    '<button type="button" class="compact-page-btn" id="plViewAddCommentBtn" style="background:var(--btn-primary-bg); color:var(--btn-primary-text); font-weight:600; padding:6px 11px; flex-shrink:0;">➕ Записать</button>' +
+                '</div>' +
+            '</div>';
+
         var snapKeys = (task.rowSnapshot && typeof task.rowSnapshot === 'object') ? Object.keys(task.rowSnapshot) : [];
         var snapshotHtml = snapKeys.length > 0
             ? '<div style="border-top:1px solid var(--panel-border); padding-top:10px;">' +
                 '<div style="font-size:12px; font-weight:700; margin-bottom:6px; opacity:0.85;">📋 Данные строки таблицы (' + snapKeys.length + ' полей)</div>' +
-                '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:6px 12px; padding:10px; border-radius:7px; background:var(--bg-color); border:1px solid var(--panel-border);">' +
+                '<div style="display:flex; flex-direction:column; gap:2px; padding:8px 10px; border-radius:7px; background:var(--bg-color); border:1px solid var(--panel-border);">' +
                     snapKeys.map(function(k) {
                         var v = String(task.rowSnapshot[k] || '').trim();
                         var copyBtnHtml = v
@@ -16827,15 +17325,15 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 '<div style="font-size:16px; font-weight:700; line-height:1.4; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere; padding:10px 12px; border-radius:7px; background:var(--bg-color); border:1px solid var(--panel-border); border-left:4px solid ' + pColor + ';">' +
                     escapeHtmlSafe(task.title) +
                 '</div>' +
-                '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">' +
-                    '<div style="padding:7px 10px; border-radius:6px; background:var(--bg-color); border:1px solid var(--panel-border);">' +
-                        '<div style="font-size:11px; opacity:0.7;">Приоритет и горизонт</div>' +
-                        '<div style="font-size:12.5px; font-weight:700; margin-top:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-                            '<span style="color:' + pColor + ';">★' + (task.priority || 3) + '</span> • ' +
-                            '<span style="color:' + hColor + ';">' + hor.icon + ' ' + hor.label + '</span>' +
-                            (task.dueDate ? (' • <span>📅 ' + escapeHtmlSafe(formatPlannerDateRu(task.dueDate)) + '</span>') : '') +
-                        '</div>' +
+                '<div style="padding:7px 10px; border-radius:6px; background:var(--bg-color); border:1px solid var(--panel-border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+                    '<span style="font-size:11.5px; opacity:0.75;">Приоритет и срок:</span>' +
+                    '<div style="font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+                        '<span style="color:' + pColor + ';">★' + (task.priority || 3) + '</span> • ' +
+                        '<span style="color:' + hColor + ';">' + hor.icon + ' ' + hor.label + '</span>' +
+                        (task.dueDate ? (' • <span>📅 ' + escapeHtmlSafe(formatPlannerDateRu(task.dueDate)) + '</span>') : '') +
                     '</div>' +
+                '</div>' +
+                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
                     '<div style="padding:7px 10px; border-radius:6px; background:var(--bg-color); border:1px solid var(--panel-border); min-width:0;">' +
                         '<div style="font-size:11px; opacity:0.7;">🗺️ ' + escapeHtmlSafe(getPlannerFieldLabels(task.tabId).f1Label) + '</div>' +
                         '<div style="font-size:12.5px; font-weight:600; margin-top:2px; white-space:pre-wrap; word-break:break-word;">' + escapeHtmlSafe(task.field1Value || 'Не указано') + '</div>' +
@@ -16856,6 +17354,7 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
                 extraHtml +
                 tagsHtml +
                 subtasksHtml +
+                commentsHtml +
                 snapshotHtml +
             '</div>' +
             '<div class="refresh-warn-actions" style="flex-shrink:0; justify-content:space-between; align-items:center; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid var(--panel-border);">' +
@@ -16887,6 +17386,71 @@ if (toggleColumnsBtn) toggleColumnsBtn.addEventListener('click', function() {
 
         modal.querySelector('#plViewCloseX').onclick = closeViewModal;
         modal.querySelector('#plViewCloseBtn').onclick = closeViewModal;
+
+        if (viewOpts && viewOpts.focusComment) {
+            setTimeout(function() {
+                var cInp = modal.querySelector('#plViewNewCommentInp');
+                if (cInp) {
+                    cInp.focus();
+                    cInp.scrollIntoView({ block: 'nearest' });
+                }
+            }, 15);
+        }
+
+        function submitNewComment() {
+            var inpEl = modal.querySelector('#plViewNewCommentInp');
+            if (!inpEl) return;
+            var txt = inpEl.value.trim();
+            if (!txt) {
+                showToast('Введите текст комментария');
+                inpEl.focus();
+                return;
+            }
+            if (!Array.isArray(task.comments)) task.comments = [];
+            var now = new Date();
+            var dd = String(now.getDate()).padStart(2, '0');
+            var mm = String(now.getMonth() + 1).padStart(2, '0');
+            var yyyy = now.getFullYear();
+            var hh = String(now.getHours()).padStart(2, '0');
+            var min = String(now.getMinutes()).padStart(2, '0');
+            task.comments.unshift({
+                at: dd + '.' + mm + '.' + yyyy + ' ' + hh + ':' + min,
+                text: txt
+            });
+            savePlannerTasks();
+            closeViewModal();
+            window.openPlannerTaskViewModal(task.id, { focusComment: true });
+            showToast('💬 Запись добавлена в историю задачи');
+        }
+
+        var addCommentBtn = modal.querySelector('#plViewAddCommentBtn');
+        if (addCommentBtn) addCommentBtn.onclick = submitNewComment;
+
+        var newCommentInp = modal.querySelector('#plViewNewCommentInp');
+        if (newCommentInp) {
+            newCommentInp.addEventListener('keydown', function(ev) {
+                if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    submitNewComment();
+                }
+            });
+        }
+
+        modal.querySelectorAll('[data-del-comment-idx]').forEach(function(delBtn) {
+            delBtn.onclick = function(ev) {
+                ev.stopPropagation();
+                var idx = parseInt(this.getAttribute('data-del-comment-idx'), 10);
+                if (Array.isArray(task.comments) && !isNaN(idx) && idx >= 0 && idx < task.comments.length) {
+                    task.comments.splice(idx, 1);
+                    savePlannerTasks();
+                    closeViewModal();
+                    window.openPlannerTaskViewModal(task.id);
+                    showToast('Запись удалена из истории');
+                }
+            };
+        });
+
         modal.addEventListener('click', function(ev) {
             var copyBtn = ev.target && ev.target.closest ? ev.target.closest('[data-copy-snap-val]') : null;
             if (!copyBtn) return;
